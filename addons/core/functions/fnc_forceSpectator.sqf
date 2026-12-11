@@ -29,4 +29,9 @@ _player setVariable ["TFAR_spectatorName", (TFAR_currentUnit getVariable ["TFAR_
 
 if (TFAR_ShowVolumeHUD && _value) then { //Don't have a voice in spectator Mode so hide the HUD
     (QGVAR(HUDVolumeIndicatorRsc) call BIS_fnc_rscLayer) cutText ["", "PLAIN"];
+} else {
+  if (TFAR_ShowVolumeHUD && !_value) then { //Don't have a voice in spectator Mode so hide the HUD
+    (QGVAR(HUDVolumeIndicatorRsc) call BIS_fnc_rscLayer) cutRsc [QGVAR(HUDVolumeIndicatorRsc), "PLAIN", 0, true];
+    call TFAR_fnc_updateSpeakVolumeUI;
+  };
 };
