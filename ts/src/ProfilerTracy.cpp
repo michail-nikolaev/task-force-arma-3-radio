@@ -19,7 +19,7 @@ ProfilerTracy GProfilerTracy{};
 #if ENABLE_TRACY_PROFILING
 class RunningScopeTracy final : public RunningScope {
 public:
-    RunningScopeTracy(const ProfilerScope& info): zone(reinterpret_cast<const tracy::SourceLocationData*>(&info.data), 5) {}
+    RunningScopeTracy(const ProfilerScope& info): zone(reinterpret_cast<const tracy::SourceLocationData*>(&info.data)) {}
 
     virtual ~RunningScopeTracy() {
         
@@ -37,12 +37,6 @@ public:
 
 std::unique_ptr<RunningScope> ProfilerTracy::enterScope(const ProfilerScope& info) const {
 #if ENABLE_TRACY_PROFILING
-    if (!tracy::s_token.ptr) {
-        tracy::rpmalloc_thread_initialize();
-        tracy::s_token_detail = tracy::moodycamel::ProducerToken(tracy::s_queue);
-        tracy::s_token = tracy::ProducerWrapper{ tracy::s_queue.get_explicit_producer(tracy::s_token_detail) };
-    }
-
     return std::make_unique<RunningScopeTracy>(info);
 #else
     return nullptr;
@@ -52,7 +46,7 @@ std::unique_ptr<RunningScope> ProfilerTracy::enterScope(const ProfilerScope& inf
 void ProfilerTracy::addLog(std::string_view message) {
     if (message.empty()) return;
 #if ENABLE_TRACY_PROFILING
-    tracy::Profiler::Message(message.data(), message.length());
+    TracyMessage(message.data(), static_cast<size_t>(message.length()));
 #endif
 }
 
@@ -64,7 +58,7 @@ void ProfilerTracy::setCounter(std::string_view name, float val) {
 
 bool ProfilerTracy::isConnected() {
 #if ENABLE_TRACY_PROFILING
-    return tracy::s_profiler.IsConnected();
+    return tracy::GetProfiler().IsConnected();
 #else
     return false;
 #endif
