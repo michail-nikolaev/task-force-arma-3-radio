@@ -120,7 +120,7 @@ void PlaybackHandler::appendPlayback(std::string name, SoundFile file, std::vect
     if (playbacks.count(name) == 0) {
         if (file.type == SoundFile::SoundFileType::PluginFolderFile) {
             if (auto wave = getWavFileFromPath(file.getFullPath()))
-                playbacks[name] = std::make_shared<playbackWavProcessing>(static_cast<short*>(wave->_data.get_ptr()), (wave->_data.get_size() / sizeof(short)) / wave->_spec.channels, wave->_spec.channels, functors);
+                playbacks[name] = std::make_shared<playbackWavProcessing>(static_cast<short*>(wave->data().get_ptr()), (wave->data().get_size() / sizeof(short)) / wave->spec().channels, wave->spec().channels, functors);
         } else {
             playbacks[name] = std::make_shared<playbackWavProcessing>(file.samples.data(), file.samples.size(), file.channels, functors);
         }
@@ -279,15 +279,19 @@ std::shared_ptr<clunk::WavFile> PlaybackHandler::getWavFileFromPath(const std::s
 #endif
         ) {
         std::shared_ptr<clunk::WavFile> wav = std::make_shared<clunk::WavFile>(f);
-        wav->read();
-        if (wav->ok() && wav->_spec.channels == 2 && wav->_spec.sample_rate == 48000) {
+        try {
+            wav->read();//throws on malformed/truncated files
+        } catch (const std::exception&) {
+            Logger::log(LoggerTypes::teamspeakClientlog, "Cannot read Soundfile: " + filePath, LogLevel::LogLevel_ERROR);
+            return {};
+        }
+        if (wav->spec().channels == 2 && wav->spec().sample_rate == 48000) {
             wavCache[filePath] = wav;
         } else {
             Logger::log(LoggerTypes::teamspeakClientlog, "Cannot read Soundfile: " + filePath, LogLevel::LogLevel_ERROR);
             return {};
         }
-        fclose(f);
-        return wav;
+        return wav;//WavFile owns f and fcloses it in ~WavFile - do not fclose here (double close)
     }
 
     Logger::log(LoggerTypes::teamspeakClientlog, "Cannot open Soundfile: " + filePath + " " + strerror(errno), LogLevel::LogLevel_ERROR);
@@ -295,28 +299,27 @@ std::shared_ptr<clunk::WavFile> PlaybackHandler::getWavFileFromPath(const std::s
 }
 
 void playbackWavStereo::construct(clunk::WavFile* wavFile, stereoMode stereo, float gain) {
-    if (wavFile->ok() && wavFile->_spec.channels == 2 && wavFile->_spec.sample_rate == 48000 && wavFile->_spec.format == clunk::AudioSpec::S16) {
-        construct(static_cast<short*>(wavFile->_data.get_ptr()), (wavFile->_data.get_size() / sizeof(short)) / wavFile->_spec.channels, wavFile->_spec.channels, stereo, gain);
-    } else if (wavFile->ok()) {
+    if (wavFile->spec().channels == 2 && wavFile->spec().sample_rate == 48000 && wavFile->spec().format == clunk::AudioSpec::S16) {
+        construct(static_cast<short*>(wavFile->data().get_ptr()), (wavFile->data().get_size() / sizeof(short)) / wavFile->spec().channels, wavFile->spec().channels, stereo, gain);
+    } else {
         MessageBoxA(0, "Unknown audio file has invalid format.", "Task Force Arrowhead Radio", MB_OK);
     }
 }
 
 void playbackWavStereo::construct(std::string wavFilePath, stereoMode stereo, float gain) {
-    if (FILE *f = fopen(wavFilePath.c_str(), "rb")) {
-        auto wav = new clunk::WavFile(f);
-        wav->read();
-        if (!wav->ok() || wav->_spec.channels != 2 || wav->_spec.sample_rate != 48000 || wav->_spec.format != clunk::AudioSpec::S16) {
-            char buffer[MAX_PATH + const_strlen("File %s has invalid format.")];
-            _snprintf_s(buffer, MAX_PATH + const_strlen("File %s has invalid format."), _TRUNCATE, "File %s has invalid format.", wavFilePath.c_str());
-            MessageBoxA(0, buffer, "Task Force Arrowhead Radio", MB_OK);
-        } else {
-            construct(wav, stereo, gain);
-        }
-        fclose(f);
-        delete wav;
-    } else {
+    std::unique_ptr<clunk::WavFile> wav;
+    try {
+        wav.reset(clunk::WavFile::load(wavFilePath));
+    } catch (const std::exception&) {
         log_string("Can't Open file " + wavFilePath, LogLevel_ERROR);
+        return;
+    }
+    if (wav->spec().channels != 2 || wav->spec().sample_rate != 48000 || wav->spec().format != clunk::AudioSpec::S16) {
+        char buffer[MAX_PATH + const_strlen("File %s has invalid format.")];
+        _snprintf_s(buffer, MAX_PATH + const_strlen("File %s has invalid format."), _TRUNCATE, "File %s has invalid format.", wavFilePath.c_str());
+        MessageBoxA(0, buffer, "Task Force Arrowhead Radio", MB_OK);
+    } else {
+        construct(wav.get(), stereo, gain);
     }
 }
 

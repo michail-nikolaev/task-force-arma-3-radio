@@ -1,21 +1,26 @@
-/* clunk - cross-platform 3D audio API built on top SDL library
- * Copyright (C) 2007-2014 Netive Media Group
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 2.1 of the License, or (at your option) any later version.
+/*
+MIT License
 
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Lesser General Public License for more details.
- * 
- * You should have received a copy of the GNU Lesser General Public
- * License along with this library; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+Copyright (c) 2008-2019 Netive Media Group & Vladimir Menshakov
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 */
-
 
 #include <clunk/source.h>
 #include <clunk/clunk_ex.h>
@@ -74,7 +79,7 @@ float Source::_process(clunk::Buffer &dst_buf, unsigned dst_ch, const v3f &delta
 
 	Buffer src_buf;
 	unsigned dst_n_plus_overlap = dst_n + Hrtf::WINDOW_SIZE;
-	src_buf.set_size(dst_ch * dst_n_plus_overlap * 2);
+	src_buf.resize(dst_ch * dst_n_plus_overlap * 2);
 	s16 * src_buf_ptr = static_cast<s16 *>(src_buf.get_ptr());
 	for(unsigned i = 0; i < dst_n_plus_overlap; ++i) {
 		for(unsigned c = 0; c < dst_ch; ++c) {

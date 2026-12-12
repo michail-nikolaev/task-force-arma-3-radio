@@ -1,24 +1,29 @@
-#ifndef MDCT_CONTEXT_H__
-#define MDCT_CONTEXT_H__
+/*
+MIT License
 
-/* clunk - cross-platform 3D audio API built on top SDL library
- * Copyright (C) 2007-2014 Netive Media Group
- *
- * This library is free software; you can redistribute it and/or
- * modify it under the terms of the GNU Lesser General Public
- * License as published by the Free Software Foundation; either
- * version 2.1 of the License, or (at your option) any later version.
+Copyright (c) 2008-2019 Netive Media Group & Vladimir Menshakov
 
- * This library is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
- * Lesser General Public License for more details.
- * 
- * You should have received a copy of the GNU Lesser General Public
- * License along with this library; if not, write to the Free Software
- * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 */
 
+#ifndef MDCT_CONTEXT_H__
+#define MDCT_CONTEXT_H__
 
 #include <clunk/fft_context.h>
 #include <clunk/clunk_assert.h>
@@ -38,7 +43,7 @@ struct window_func_base {
 };
 
 
-template<int BITS, template <int, typename> class window_func_type , typename T = float> 
+template<int BITS, template <int, typename> class window_func_type , typename T = float>
 class mdct_context {
 private:
 	typedef fft_context<BITS - 2, T> fft_type;
@@ -66,7 +71,7 @@ public:
 			angle_cache[t] = std::polar<T>(1, 2 * T(M_PI) * (t + T(0.125)) / N);
 		}
 	}
-	
+
 	void mdct() {
 		T rotate[N];
 		for(unsigned t = 0; t < N4; ++t) {
@@ -98,7 +103,7 @@ public:
 			data[M - 2 * t - 1] = -fft.data[t].imag();
 		}
 	}
-	
+
 	void imdct() {
 		for(unsigned t = 0; t < N4; ++t) {
 			T re = data[t * 2] / 2, im = data[M - 1 - t * 2] / 2;
@@ -135,13 +140,13 @@ public:
 			data[t] = -rotate[t - 3 * N4];
 		}
 	}
-	
+
 	void apply_window() {
 		for(int i = 0; i < N; ++i) {
 			data[i] *= window_func.cache[i];
 		}
 	}
-	
+
 	void clear() {
 		memset(data, 0, sizeof(data));
 	}
