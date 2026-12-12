@@ -86,13 +86,13 @@ public:
 
 extern ProfilerTracy GProfilerTracy;
 
-#define __CONCAT(x,y) x##y
-#define _CONCAT(x,y) __CONCAT(x,y)
+#define TRACY_CONCAT_IMPL(x,y) x##y
+#define TRACY_CONCAT(x,y) TRACY_CONCAT_IMPL(x,y)
 #if ENABLE_TRACY_PROFILING
 
-#define ProfileFunction static constexpr ProfilerScope _CONCAT(prof_scopeData_, __LINE__) (__FUNCTION__, __LINE__); auto _CONCAT(prof_run_, __LINE__) = GProfilerTracy.enterScope(_CONCAT(prof_scopeData_, __LINE__));
-#define ProfileFunctionN(name) static constexpr ProfilerScope _CONCAT(prof_scopeData_, __LINE__) (name, __FUNCTION__, __LINE__); auto _CONCAT(prof_run_, __LINE__) = GProfilerTracy.enterScope(_CONCAT(prof_scopeData_, __LINE__));
-#define ProfileScopeN(name) static constexpr ProfilerScope _CONCAT(prof_scopeData_, __LINE__) (name, __FUNCTION__, __LINE__); auto _CONCAT(prof_run_, __LINE__) = GProfilerTracy.enterScope(_CONCAT(prof_scopeData_, __LINE__));
+#define ProfileFunction static constexpr ProfilerScope TRACY_CONCAT(prof_scopeData_, __LINE__) (__FUNCTION__, __LINE__); auto TRACY_CONCAT(prof_run_, __LINE__) = GProfilerTracy.enterScope(TRACY_CONCAT(prof_scopeData_, __LINE__));
+#define ProfileFunctionN(name) static constexpr ProfilerScope TRACY_CONCAT(prof_scopeData_, __LINE__) (name, __FUNCTION__, __LINE__); auto TRACY_CONCAT(prof_run_, __LINE__) = GProfilerTracy.enterScope(TRACY_CONCAT(prof_scopeData_, __LINE__));
+#define ProfileScopeN(name) static constexpr ProfilerScope TRACY_CONCAT(prof_scopeData_, __LINE__) (name, __FUNCTION__, __LINE__); auto TRACY_CONCAT(prof_run_, __LINE__) = GProfilerTracy.enterScope(TRACY_CONCAT(prof_scopeData_, __LINE__));
 #define ProfilerLog(msg) GProfilerTracy.addLog(msg)
 
 #else

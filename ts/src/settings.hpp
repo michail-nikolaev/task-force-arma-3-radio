@@ -214,7 +214,8 @@ private:
     CriticalSectionLock m_lock{ "settings" };
     bool needRefresh = true;
     std::array<settingValue, Setting::Setting_MAX + 1> values{
-        Settings(EnumDefault)
+        Settings(EnumDefault),
+        settingValue()
     };
 };
 
