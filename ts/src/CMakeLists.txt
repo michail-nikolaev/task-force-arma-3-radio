@@ -44,7 +44,9 @@ endif()
 
 set(TFAR_TS_VENDOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../include")
 
-file(GLOB TFAR_TS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+file(GLOB_RECURSE TFAR_TS_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp")
+# exclude build output and IDE metadata directories from the recursive glob
+list(FILTER TFAR_TS_SOURCES EXCLUDE REGEX "/(build|Debug|Release|\\.vs)/")
 file(GLOB TFAR_TS_VENDOR_SOURCES
     "${TFAR_TS_VENDOR_DIR}/clunk/*.c"
     "${TFAR_TS_VENDOR_DIR}/clunk/*.cpp"
@@ -56,7 +58,7 @@ file(GLOB TFAR_TS_VENDOR_SOURCES
 )
 list(REMOVE_ITEM TFAR_TS_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/server_radio_data.cpp"
-    "${CMAKE_CURRENT_SOURCE_DIR}/debugExecutable.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/test/debugExecutable.cpp"
 )
 # the linux/macos glfw backends don't belong in a windows build
 list(REMOVE_ITEM TFAR_TS_VENDOR_SOURCES
@@ -85,11 +87,12 @@ add_library(task_force_radio_plugin SHARED
 # test app, not part of the default build
 add_executable(task_force_radio_plugin_test EXCLUDE_FROM_ALL
     ${TFAR_TS_SOURCES}
-    debugExecutable.cpp
+    test/debugExecutable.cpp
 )
 
 foreach(tgt task_force_radio_plugin task_force_radio_plugin_test)
     target_include_directories(${tgt} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}"
         "${TFAR_TS_VENDOR_DIR}"
         "${TFAR_TS_VENDOR_DIR}/freetype/include"
         "${TFAR_TS_VENDOR_DIR}/tracy/public"

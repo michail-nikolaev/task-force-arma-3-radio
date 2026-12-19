@@ -229,7 +229,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_GLFW_WIN32;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;_DEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -262,7 +262,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17Debug|Win32'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;_DEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <MinimalRebuild>true</MinimalRebuild>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
@@ -296,7 +296,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_GLFW_WIN32;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;_DEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;X64BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -325,7 +325,7 @@
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17Debug|x64'">
     <ClCompile>
       <Optimization>Disabled</Optimization>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;_DEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;X64BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <BasicRuntimeChecks>EnableFastChecks</BasicRuntimeChecks>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -354,7 +354,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_GLFW_WIN32;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -388,7 +388,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17Release|Win32'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -420,7 +420,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17ReleaseExe|Win32'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -454,7 +454,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17DebugExe|Win32'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_GLFW_WIN32;VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -488,7 +488,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>_GLFW_WIN32;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;X64BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -525,7 +525,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17Release|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;X64BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -563,7 +563,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17ReleaseExe|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;X64BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -601,7 +601,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='C++17DebugExe|x64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>.;../include;../include/freetype/include;../include/tracy/public;../include/tracy/public/tracy;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>VS15;NOMINMAX;$(AppVeyor);WIN32;_CRT_SECURE_NO_WARNINGS;NDEBUG;_WINDOWS;_USRDLL;task_force_radio_EXPORTS;WINDOWS;CLUNKAPI=;CLUNK_USES_SSE;X64BUILD;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
       <PrecompiledHeader>
@@ -710,12 +710,12 @@
     <ClCompile Include="..\include\simpleSource\SimpleGate.cpp" />
     <ClCompile Include="..\include\simpleSource\SimpleLimit.cpp" />
     <ClCompile Include="..\include\sqlite3\sqlite3.c" />
-    <ClCompile Include="antennaManager.cpp" />
-    <ClCompile Include="clientData.cpp" />
-    <ClCompile Include="clientDataEffects.cpp" />
-    <ClCompile Include="CommandProcessor.cpp" />
-    <ClCompile Include="datatypes.cpp" />
-    <ClCompile Include="debugExecutable.cpp">
+    <ClCompile Include="core\antennaManager.cpp" />
+    <ClCompile Include="core\clientData.cpp" />
+    <ClCompile Include="core\clientDataEffects.cpp" />
+    <ClCompile Include="ipc\CommandProcessor.cpp" />
+    <ClCompile Include="types\vector.cpp" />
+    <ClCompile Include="test\debugExecutable.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='C++17Debug|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='C++17Release|Win32'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">true</ExcludedFromBuild>
@@ -725,21 +725,24 @@
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='C++17Debug|x64'">true</ExcludedFromBuild>
       <ExcludedFromBuild Condition="'$(Configuration)|$(Platform)'=='Release|x64'">true</ExcludedFromBuild>
     </ClCompile>
-    <ClCompile Include="DebugUI.cpp" />
-    <ClCompile Include="helpers.cpp" />
-    <ClCompile Include="Logger.cpp" />
-    <ClCompile Include="pipe_handler.cpp" />
-    <ClCompile Include="PlaybackHandler.cpp" />
-    <ClCompile Include="plugin.cpp" />
-    <ClCompile Include="profilers.cpp" />
-    <ClCompile Include="ProfilerTracy.cpp" />
-    <ClCompile Include="SampleBuffer.cpp" />
-    <ClCompile Include="serverData.cpp" />
-    <ClCompile Include="SharedMemoryHandler.cpp" />
-    <ClCompile Include="task_force_radio.cpp" />
-    <ClCompile Include="Teamspeak.cpp" />
-    <ClCompile Include="TfarSlashCommands.cpp" />
-    <ClCompile Include="TextRenderer.cpp" />
+    <ClCompile Include="ui\DebugUI.cpp" />
+    <ClCompile Include="logging\Logger.cpp" />
+    <ClCompile Include="ipc\pipe_handler.cpp" />
+    <ClCompile Include="audio\audioMath.cpp" />
+    <ClCompile Include="audio\ild.cpp" />
+    <ClCompile Include="audio\PlaybackHandler.cpp" />
+    <ClCompile Include="host\plugin.cpp" />
+    <ClCompile Include="profiling\profilers.cpp" />
+    <ClCompile Include="profiling\ProfilerTracy.cpp" />
+    <ClCompile Include="containers\SampleBuffer.cpp" />
+    <ClCompile Include="core\serverData.cpp" />
+    <ClCompile Include="ipc\SharedMemoryHandler.cpp" />
+    <ClCompile Include="core\task_force_radio.cpp" />
+    <ClCompile Include="host\Teamspeak.cpp" />
+    <ClCompile Include="host\TfarSlashCommands.cpp" />
+    <ClCompile Include="ui\TextRenderer.cpp" />
+    <ClCompile Include="utilities\parsing.cpp" />
+    <ClCompile Include="utilities\simd.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\include\clientlib_publicdefinitions.h" />
@@ -773,33 +776,43 @@
     <ClInclude Include="..\include\public_rare_definitions.h" />
     <ClInclude Include="..\include\sqlite3\sqlite3.h" />
     <ClInclude Include="..\include\ts3_functions.h" />
-    <ClInclude Include="antennaManager.h" />
-    <ClInclude Include="clientData.hpp" />
-    <ClInclude Include="clientDataEffects.hpp" />
-    <ClInclude Include="Clunk.h" />
-    <ClInclude Include="CommandProcessor.hpp" />
-    <ClInclude Include="common.hpp" />
-    <ClInclude Include="datatypes.hpp" />
-    <ClInclude Include="DebugUI.h" />
-    <ClInclude Include="helpers.hpp" />
-    <ClInclude Include="Locks.hpp" />
-    <ClInclude Include="Logger.hpp" />
-    <ClInclude Include="pipe_handler.hpp" />
-    <ClInclude Include="PlaybackHandler.hpp" />
-    <ClInclude Include="profilers.hpp" />
-    <ClInclude Include="ProfilerTracy.hpp" />
-    <ClInclude Include="RadioEffect.hpp" />
-    <ClInclude Include="plugin.h" />
-    <ClInclude Include="SampleBuffer.hpp" />
-    <ClInclude Include="serverData.hpp" />
-    <ClInclude Include="settings.hpp" />
-    <ClInclude Include="Shader.h" />
-    <ClInclude Include="SharedMemoryHandler.hpp" />
-    <ClInclude Include="SignalSlot.hpp" />
-    <ClInclude Include="task_force_radio.hpp" />
-    <ClInclude Include="Teamspeak.hpp" />
-    <ClInclude Include="TfarSlashCommands.hpp" />
-    <ClInclude Include="TextRenderer.h" />
+    <ClInclude Include="core\antennaManager.hpp" />
+    <ClInclude Include="core\clientData.hpp" />
+    <ClInclude Include="core\clientDataEffects.hpp" />
+    <ClInclude Include="audio\audioConstants.hpp" />
+    <ClInclude Include="audio\audioMath.hpp" />
+    <ClInclude Include="audio\Clunk.hpp" />
+    <ClInclude Include="ipc\CommandProcessor.hpp" />
+    <ClInclude Include="core\common.hpp" />
+    <ClInclude Include="types\angles.hpp" />
+    <ClInclude Include="ui\DebugUI.hpp" />
+    <ClInclude Include="logging\Logger.hpp" />
+    <ClInclude Include="ipc\pipe_handler.hpp" />
+    <ClInclude Include="audio\filterStereo.hpp" />
+    <ClInclude Include="audio\PlaybackHandler.hpp" />
+    <ClInclude Include="audio\ild.hpp" />
+    <ClInclude Include="profiling\profilers.hpp" />
+    <ClInclude Include="profiling\ProfilerTracy.hpp" />
+    <ClInclude Include="audio\RadioEffect.hpp" />
+    <ClInclude Include="host\plugin.h" />
+    <ClInclude Include="containers\SampleBuffer.hpp" />
+    <ClInclude Include="core\serverData.hpp" />
+    <ClInclude Include="core\settings.hpp" />
+    <ClInclude Include="ui\Shader.hpp" />
+    <ClInclude Include="ipc\SharedMemoryHandler.hpp" />
+    <ClInclude Include="containers\SignalSlot.hpp" />
+    <ClInclude Include="core\task_force_radio.hpp" />
+    <ClInclude Include="host\Teamspeak.hpp" />
+    <ClInclude Include="host\TfarSlashCommands.hpp" />
+    <ClInclude Include="ui\TextRenderer.hpp" />
+    <ClInclude Include="types\ids.hpp" />
+    <ClInclude Include="types\vector.hpp" />
+    <ClInclude Include="profiling\locks.hpp" />
+    <ClInclude Include="utilities\execAtReturn.hpp" />
+    <ClInclude Include="utilities\locks.hpp" />
+    <ClInclude Include="utilities\parsing.hpp" />
+    <ClInclude Include="utilities\simd.hpp" />
+    <ClInclude Include="utilities\strHash.hpp" />
     <ClInclude Include="version.h" />
   </ItemGroup>
   <ItemGroup>

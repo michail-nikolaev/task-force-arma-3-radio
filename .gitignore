@@ -1,5 +1,6 @@
 *.pbo
 /release
+/build/
 /.vscode
 .hemttout/
 releases/
