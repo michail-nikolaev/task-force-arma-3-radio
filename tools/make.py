@@ -73,7 +73,7 @@ dssignfile = ""
 prefix = "tfar"
 pbo_name_prefix = "tfar_"
 signature_blacklist = []
-importantFiles = ["mod.cpp", "README.md", "CONTRIBUTORS.md", "LICENSE.md", "manw_winner_addon_1st_emblem.paa", "task_force_arrowhead_logo.paa", "meta.cpp"]
+importantFiles = ["mod.cpp", "README.md", "CONTRIBUTORS.md", "LICENSE.md", "extensions\\tbdspeak\\THIRD_PARTY_NOTICES.md", "manw_winner_addon_1st_emblem.paa", "task_force_arrowhead_logo.paa", "meta.cpp"]
 versionFiles = ["README.md", "mod.cpp"]
 
 ciBuild = False # Used for CI builds

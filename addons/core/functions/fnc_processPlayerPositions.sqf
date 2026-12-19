@@ -58,7 +58,7 @@ if (!TFAR_currentNearPlayersProcessed) then {
     // Fetch their isSpeaking state, in bulk
 
     private _request = "IS_SPEAKING_BULK	" + ((_playersToProcess apply {_x getVariable ["TFAR_unitName", name _x]}) joinString "	");
-    private _result = "task_force_radio_pipe" callExtension _request;
+    private _result = GVAR(voiceExtension) callExtension _request;
     private _pPSS = _result splitString "	"; // perPlayerSpeakingStatus
 
     private _gVarIsSpe = ["TFAR_isSpeaking", false]; // Micro optimization (Though ASC optimizer would turn this into constant anyway)

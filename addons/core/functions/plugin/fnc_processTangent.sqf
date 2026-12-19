@@ -33,5 +33,5 @@ if (_hintText != "") then {
     [parseText _hintText, _timer] call TFAR_fnc_showHint;
 };
 if (isMultiplayer) then {
-    "task_force_radio_pipe" callExtension _request + "~";//Async call will always return "OK"
+    GVAR(voiceExtension) callExtension _request + "~";//Async call will always return "OK"
 };

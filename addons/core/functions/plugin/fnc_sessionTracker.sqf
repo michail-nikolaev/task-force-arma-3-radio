@@ -45,5 +45,5 @@ private _variables = [
 
 private _request = format['TRACK	%1	%2	%3~',missionnamespace getVariable ["TFAR_sessionTrackerAction","start"],getPlayerUID player,_variables];
 
-"task_force_radio_pipe" callExtension _request;
+GVAR(voiceExtension) callExtension _request;
 TFAR_sessionTrackerAction = "continue";

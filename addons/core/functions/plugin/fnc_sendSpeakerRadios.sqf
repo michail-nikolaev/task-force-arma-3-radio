@@ -95,5 +95,5 @@ private _empty = (count _speakerRadios == 0);
 if (!(missionnamespace getVariable ["TFAR_hadSpeakers",false]) && _empty) exitWith {};
 TFAR_hadSpeakers = !_empty;
 
-"task_force_radio_pipe" callExtension format["SPEAKERS	%1~",_speakerRadios joinString TF_vertical_tab];//Async call will always return "OK"
+GVAR(voiceExtension) callExtension format["SPEAKERS	%1~",_speakerRadios joinString TF_vertical_tab];//Async call will always return "OK"
 TFAR_speakerRadios = [];

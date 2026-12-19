@@ -18,4 +18,4 @@
   Public: Yes
 */
 
-"task_force_radio_pipe" callExtension "MISSIONEND~"
+GVAR(voiceExtension) callExtension "MISSIONEND~"

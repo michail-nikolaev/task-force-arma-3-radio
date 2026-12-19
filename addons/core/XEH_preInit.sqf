@@ -6,7 +6,13 @@ if (isServer && {isMultiplayer || is3DENMultiplayer}) then {
     [] call DFUNC(serverInit);
 };
 GVAR(SettingsInitialized) = false;
-["CBA_settingsInitialized", {GVAR(SettingsInitialized) = true;}] call CBA_fnc_addEventhandler;
+["CBA_settingsInitialized", {
+    GVAR(SettingsInitialized) = true;
+    call TFAR_fnc_applyVoiceBackend;
+}] call CBA_fnc_addEventhandler;
+
+//Name of the extension every plugin call goes to. Only TFAR_fnc_applyVoiceBackend changes it
+GVAR(voiceExtension) = "task_force_radio_pipe";
 
 [] call DFUNC(initCBASettings);
 

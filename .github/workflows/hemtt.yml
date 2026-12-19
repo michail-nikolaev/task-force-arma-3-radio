@@ -16,3 +16,24 @@ jobs:
         uses: arma-actions/hemtt@v1
       - name: Run HEMTT check
         run: hemtt check
+
+  tbdspeak_bridge:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [bridge, extlink]
+    defaults:
+      run:
+        working-directory: extensions/tbdspeak/${{ matrix.module }}
+    steps:
+      - name: Checkout the source code
+        uses: actions/checkout@v6
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: extensions/tbdspeak/${{ matrix.module }}/go.mod
+          cache: false
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -race ./...

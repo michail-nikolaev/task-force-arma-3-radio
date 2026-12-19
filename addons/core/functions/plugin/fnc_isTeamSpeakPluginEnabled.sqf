@@ -18,4 +18,4 @@
   Public: Yes
 */
 
-("task_force_radio_pipe" callExtension "TS_INFO	PING") == "PONG"
+(GVAR(voiceExtension) callExtension "TS_INFO	PING") == "PONG"
