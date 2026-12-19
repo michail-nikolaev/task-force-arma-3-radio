@@ -20,9 +20,10 @@ project(task_force_radio_cpp LANGUAGES C CXX)
 
 option(TFAR_BUILD_TS_PLUGIN "build the TS3 plugin" ON)
 option(TFAR_BUILD_EXTENSION "build the Arma extension" ON)
+option(TFAR_BUILD_TBDSPEAK "build the Arma extension for TBDSpeak (needs Go and MinGW-w64, skipped without)" ON)
 
-if(NOT TFAR_BUILD_TS_PLUGIN AND NOT TFAR_BUILD_EXTENSION)
-    message(FATAL_ERROR "nothing to build, TS plugin and extension are both off")
+if(NOT TFAR_BUILD_TS_PLUGIN AND NOT TFAR_BUILD_EXTENSION AND NOT TFAR_BUILD_TBDSPEAK)
+    message(FATAL_ERROR "nothing to build, TS plugin and both extensions are off")
 endif()
 
 if(TFAR_BUILD_TS_PLUGIN)
@@ -31,4 +32,8 @@ endif()
 
 if(TFAR_BUILD_EXTENSION)
     add_subdirectory(extensions/task_force_radio_pipe)
+endif()
+
+if(TFAR_BUILD_TBDSPEAK)
+    add_subdirectory(extensions/tbdspeak)
 endif()

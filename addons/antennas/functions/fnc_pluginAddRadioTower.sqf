@@ -32,5 +32,5 @@ for "_y" from 0 to (count _this)-1 step 50 do { //Only 50 per call to not exceed
         diag_log _towerData;
         systemChat "sendBatch";
     #endif
-    "task_force_radio_pipe" callExtension format["RadioTwrAdd	%1~", _towerData joinString TF_new_line];
+    EGVAR(core,voiceExtension) callExtension format["RadioTwrAdd	%1~", _towerData joinString TF_new_line];
 };

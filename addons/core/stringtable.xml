@@ -902,6 +902,24 @@
                 <Russian>Не слышать во время наблюдения других наблюдателей, но слышать только живых игроков</Russian>
                 <Ukrainian>У режимі спостерігача чути лише живих гравців, а не інших спостерігачів</Ukrainian>
             </Key>
+            <Key ID="STR_TFAR_SETTINGS_voiceBackend">
+                <English>Voice backend</English>
+            </Key>
+            <Key ID="STR_TFAR_SETTINGS_voiceBackend_desc">
+                <English>The voice program every player on this server uses. It must be running on each player's computer</English>
+            </Key>
+            <Key ID="STR_TFAR_SETTINGS_tbdspeakAddress">
+                <English>TBDSpeak address</English>
+            </Key>
+            <Key ID="STR_TFAR_SETTINGS_tbdspeakAddress_desc">
+                <English>Where your TBDSpeak client runs. 127.0.0.1 is this computer. Only used when the voice backend is TBDSpeak</English>
+            </Key>
+            <Key ID="STR_TFAR_SETTINGS_tbdspeakPort">
+                <English>TBDSpeak port</English>
+            </Key>
+            <Key ID="STR_TFAR_SETTINGS_tbdspeakPort_desc">
+                <English>Must match Settings > Game Integration > Extension port in your TBDSpeak client. Only used when the voice backend is TBDSpeak</English>
+            </Key>
             <Key ID="STR_TFAR_SETTINGS_noTSNotConnectedHint">
                 <English>Hide "Not connected" message</English>
                 <German>Verstecke "Not connected" message</German>
@@ -911,7 +929,7 @@
                 <Ukrainian>Сховати "Немає підключення"</Ukrainian>
             </Key>
             <Key ID="STR_TFAR_SETTINGS_noTSNotConnectedHint_desc">
-                <English>Disables the displaying of the "Not connected to TeamSpeak" message</English>
+                <English>Disables the displaying of the "Not connected to TeamSpeak" and "Not connected to TBDSpeak" messages</English>
                 <German>Deaktiviert das Anzeigen der "Not connected to TeamSpeak" nachricht</German>
                 <Italian>Disabilita la visualizzazione del messaggio "Non connesso a TeamSpeak"</Italian>
                 <Czech>Zakáže zobrazování zprávy „Nepřipojeno k TeamSpeaku“.</Czech>
@@ -2806,6 +2824,9 @@ Normal radyo su altı radyosuyla iletişim kuramaz (herhangi bir ses gelmez). Da
             <Chinese>附加頻道: 右聲道</Chinese>
             <Chinesesimp>附加频道: 右声道</Chinesesimp>
             <Ukrainian>Додатковий: лише правий</Ukrainian>
+        </Key>
+        <Key ID="STR_TFAR_CORE_tbdspeak_not_loaded">
+            <English>The TBDSpeak extension could not be loaded. It is missing from the TFAR folder or blocked by BattlEye.</English>
         </Key>
         <Key ID="STR_TFAR_CORE_no_server">
             <Original>No Task Force Radio deployed on server!</Original>

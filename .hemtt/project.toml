@@ -11,6 +11,7 @@ include = [
     "README.md",
     "CONTRIBUTORS.md",
     "LICENSE.md",
+    "extensions/tbdspeak/THIRD_PARTY_NOTICES.md",
     "manw_winner_addon_1st_emblem.paa",
     "task_force_arrowhead_logo.paa",
 ]

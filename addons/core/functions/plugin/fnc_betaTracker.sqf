@@ -42,4 +42,4 @@ if (_this isEqualType []) then {
 
 private _request = format['TRACK	%1	%2	%3~',"beta",getPlayerUID player,_variables];
 
-"task_force_radio_pipe" callExtension _request;
+GVAR(voiceExtension) callExtension _request;

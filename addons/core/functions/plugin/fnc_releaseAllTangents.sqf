@@ -28,4 +28,4 @@ if (_unit isEqualTo TFAR_currentUnit) then {
     call TFAR_fnc_onAdditionalLRTangentReleased;
 };
 
-"task_force_radio_pipe" callExtension (format ["RELEASE_ALL_TANGENTS	%1~", _unit getVariable ["TFAR_unitName", name _unit]]); //Async call will always return "OK"
+GVAR(voiceExtension) callExtension (format ["RELEASE_ALL_TANGENTS	%1~", _unit getVariable ["TFAR_unitName", name _unit]]); //Async call will always return "OK"

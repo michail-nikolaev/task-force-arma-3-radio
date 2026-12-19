@@ -203,7 +203,11 @@ private _fnc_localizeLRChannel = {
 ["TFAR", "ToggleHeadset", [localize LSTRING(key_RaiseLowerHeadset), localize LSTRING(key_RaiseLowerHeadset)], {}, {!(missionNamespace getVariable [QGVAR(isHeadsetLowered), false]) call TFAR_fnc_setHeadsetLowered;}, [0, [false, false, false]], false] call cba_fnc_addKeybind;
 
 ["TFAR", "TSDebugLog", ["TS Debug Log", "Makes TS collect debug info into one folder"], {}, {
-    "task_force_radio_pipe" callExtension "collectDebugInfo~";
+    if (GVAR(voiceExtension) == "tbdspeak_bridge") exitWith { //Has no debug info collection
+        systemChat "Look in %LOCALAPPDATA%\Arma 3\tbdspeak_bridge.log and the TFAR tab of TBDSpeak";
+        hint "Look in %LOCALAPPDATA%\Arma 3\tbdspeak_bridge.log and the TFAR tab of TBDSpeak";
+    };
+    GVAR(voiceExtension) callExtension "collectDebugInfo~";
     systemChat "I logged stuff! Look in TS for path";
     hint "I logged stuff! Look in TS for path";
 },[0, [false, false, false]], false] call cba_fnc_addKeybind;

@@ -46,7 +46,14 @@ The plugin supports two operation modes – **serious** and a **lightweight** mo
 
 * **Serious** is designed for organized games played in player versus player (PvP) modes. To enable it, TeamSpeak administrator has to create a channel called `TaskForceRadio` with the password of `123`. Before the game, players upon launching TS, enable the radio plugin, split into teams with each occupying its own side channel and then, after joining the game server commence a briefing on their forthcoming mission. As the mission loads, in a few seconds time, players will be forwarded to `TaskForceRadio` channel. Therein, players can hear only other live players that have TFAR enabled, are on the same server and the same team. Dead players can communicate only among themselves, but once respawned will again adhere to the aforementioned restrictions. After the played mission concludes, all participants are transferred back to the TS channel they used for briefing.
 
+### Voice backend
+TFAR works with TeamSpeak (the default) or [TBDSpeak](https://tbdspeak.com). Everybody on a server uses the same one:
+
+* **Server** – `Addon Options > TFAR - Global settings > Voice backend`, or `force TFAR_voiceBackend = 1;` in `cba_settings.sqf` (`0` is TeamSpeak, `1` is TBDSpeak). The radio channel name and password settings apply to both.
+* **Player** – with TBDSpeak, no plugin has to be installed, just have the client running. If you changed its extension port, set the same number in `TFAR - Clientside settings > TBDSpeak port`.
+
 ### Problem solving
+* `Not connected to TBDSpeak` – TBDSpeak is not running, or its extension port is not the one in your TFAR settings. See `%LOCALAPPDATA%\Arma 3\tbdspeak_bridge.log`.
 * `Pipe error 230` – most likely, it means you forgot to enable the plugin in TeamSpeak.
 * If the plugin is red-marked in TS and does not load – you will probably have to update TeamSpeak.
 * If something doesn't work – try to reload the plugin first.

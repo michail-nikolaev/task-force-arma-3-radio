@@ -23,13 +23,13 @@
 params ["_player"];
 
 private _request = _this call TFAR_fnc_preparePositionCoordinates;
-private _result = "task_force_radio_pipe" callExtension _request;
+private _result = GVAR(voiceExtension) callExtension _request;
 
 _splitResult = _result splitString "";
 
 if (_result != "OK") then {
 
-    if (GVAR(noTSNotConnectedHint) && {_result == "Not connected to TeamSpeak"}) exitWith {};
+    if (GVAR(noTSNotConnectedHint) && {_result in ["Not connected to TeamSpeak", "Not connected to TBDSpeak"]}) exitWith {};
 
     [parseText (_result), 10] call TFAR_fnc_showHint;
     tf_lastError = true;

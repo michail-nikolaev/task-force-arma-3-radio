@@ -25,4 +25,4 @@ if (getClientStateNumber != 10) exitWith {"Exit if ran before mission started"};
 params ["_key", ["_value",false,["",false,0]]];
 
 //Async call which doesn't return anything
-"task_force_radio_pipe" callExtension format["SETCFG	%1	%2	%3~",_key,_value,typeName _value];
+GVAR(voiceExtension) callExtension format["SETCFG	%1	%2	%3~",_key,_value,typeName _value];

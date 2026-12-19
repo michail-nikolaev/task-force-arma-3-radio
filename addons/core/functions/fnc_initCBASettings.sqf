@@ -20,6 +20,24 @@
 
 // client Settings
 [
+    "TFAR_tbdspeakAddress",
+    "EDITBOX",
+    [ELSTRING(settings,tbdspeakAddress), ELSTRING(settings,tbdspeakAddress_desc)],
+    localize ELSTRING(settings,clientside),
+    "127.0.0.1",
+    2,
+    {call TFAR_fnc_applyVoiceBackend;}
+] call CBA_Settings_fnc_init;
+[
+    "TFAR_tbdspeakPort",
+    "SLIDER",
+    [ELSTRING(settings,tbdspeakPort), ELSTRING(settings,tbdspeakPort_desc)],
+    localize ELSTRING(settings,clientside),
+    [1, 65535, 9877, 0],
+    2,
+    {call TFAR_fnc_applyVoiceBackend;}
+] call CBA_Settings_fnc_init;
+[
     "TFAR_default_radioVolume",
     "SLIDER",
     ELSTRING(settings,default_radioVolume),
@@ -200,6 +218,15 @@
 
 
 // server
+[
+    "TFAR_voiceBackend",
+    "LIST",
+    [ELSTRING(settings,voiceBackend), ELSTRING(settings,voiceBackend_desc)],
+    localize ELSTRING(settings,global),
+    [[0, 1], ["TeamSpeak", "TBDSpeak"], 0],
+    1,
+    {call TFAR_fnc_applyVoiceBackend;}
+] call CBA_Settings_fnc_init;
 [
     QGVARMAIN(terrain_interception_coefficient),
     "SLIDER",

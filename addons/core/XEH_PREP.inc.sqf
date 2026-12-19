@@ -70,6 +70,7 @@ PREP_SUB(intercom,getIntercomChannel);
 PREP_SUB(intercom,setIntercomChannel);
 
 // /plugin
+PREP_SUB(plugin,applyVoiceBackend);
 PREP_SUB(plugin,betaTracker); //#TODO remove on release
 PREP_SUB(plugin,getTeamSpeakChannelID);
 PREP_SUB(plugin,getTeamSpeakChannelName);

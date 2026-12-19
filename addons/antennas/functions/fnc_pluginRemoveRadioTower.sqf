@@ -23,5 +23,5 @@ for "_y" from 0 to (count _this)-1 step 50 do { //Only 50 per call to not exceed
     private _towersToProcess = (_this select [_y,50]);
     private _towerData = _towersToProcess apply {netID _x};
 
-    "task_force_radio_pipe" callExtension format["RadioTwrDel	%1~", _towerData joinString TF_new_line];
+    EGVAR(core,voiceExtension) callExtension format["RadioTwrDel	%1~", _towerData joinString TF_new_line];
 };
