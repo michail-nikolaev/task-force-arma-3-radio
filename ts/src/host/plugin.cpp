@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <charconv>
 #include <string>
 #include <numeric>
 #include <sstream>
@@ -274,7 +275,11 @@ int pttCallback([[maybe_unused]] void *arg, int argc, char **argv, [[maybe_unuse
             }
             if (i.substr(0, "delay_ptt_msecs"sv.length()) == "delay_ptt_msecs"sv) {
                 auto values = text::split(i, '=');
-                pttDelayMs = std::chrono::milliseconds(std::atoi(values[1].data()));//#TODO proper string_view to i
+                if (values.size() == 2) {
+                    int pttDelayMsValue = 0;
+                    std::from_chars(values[1].data(), values[1].data() + values[1].size(), pttDelayMsValue);
+                    pttDelayMs = std::chrono::milliseconds(pttDelayMsValue);
+                }
             }
         }
     }
@@ -1181,7 +1186,9 @@ void processPluginCommand(std::string_view command) {
         const bool start = text::isTrue(tokens[3]);
         const bool myCommand = clientData == clientDataDir->myClientData;
 
-        clientData->voiceVolume = std::atoi(volume.data());
+        int volumeValue = 0;
+        std::from_chars(volume.data(), volume.data() + volume.size(), volumeValue);
+        clientData->voiceVolume = volumeValue;
         clientData->pluginEnabled = true;
         clientData->pluginEnabledCheck = std::chrono::system_clock::now();
         clientData->clientTalkingNow = start;
@@ -1191,7 +1198,10 @@ void processPluginCommand(std::string_view command) {
     } else if (tokens.size() == 2 && tokens[0] == "REQVOL"sv) {//#TODO request volume onGameStart for each client not currently known
         if (!clientDataDir->myClientData)
             return;
-        const TSClientID clientID = std::stoi(std::string(tokens[1].data(), tokens[1].length()));
+        int requestorClientID = 0;
+        const auto [requestorPtr, requestorEc] = std::from_chars(tokens[1].data(), tokens[1].data() + tokens[1].size(), requestorClientID);
+        if (requestorEc != std::errc()) return;//Malformed client id: ignore the request
+        const TSClientID clientID = TSClientID(requestorClientID);
         const auto myNickname = clientDataDir->myClientData->getNickname();
         const bool curTalking = clientDataDir->myClientData->clientTalkingNow;
         const auto cmd = "VOLUME\t" + myNickname + "\t" + std::to_string(TFAR::getInstance().m_gameData.myVoiceVolume) + "\t" + (curTalking ? "true" : "false");

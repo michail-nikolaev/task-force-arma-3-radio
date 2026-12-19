@@ -212,6 +212,21 @@ auto testCaseTextParsing() {
     ASSERT(descriptor.intercomSlot == 0);
 }
 
+//Test cases for NetID parsing: "creator:objID"
+auto testCaseNetIdParsing() {
+    auto id = NetID("12:34"sv);
+    ASSERT(id.getCreator() == 12);
+    ASSERT(id.getObjID() == 34);
+    ASSERT(!id.isNull());
+    //A view that stops before the colon must not pick up a colon from later buffer content
+    std::string buffer("5;6:7");
+    ASSERT(NetID(text::split(buffer, ';')[0]).isNull());
+    //Missing colon or empty view is the null id; unparseable parts stay 0
+    ASSERT(NetID("12"sv).isNull());
+    ASSERT(NetID(""sv).isNull());
+    ASSERT(NetID("a:b"sv).isNull());
+}
+
 auto clientDataMapAccess() {
     std::unordered_map<std::string, std::shared_ptr<clientData>> data;
     std::map<TSClientID, std::shared_ptr<clientData>> data2;
@@ -650,6 +665,7 @@ int main() {
     //Test cases for the text utilities; run on every launch
     testCaseTextSplit();
     testCaseTextParsing();
+    testCaseNetIdParsing();
     //Logger::registerLogger(LoggerTypes::profiler, std::make_shared<DebugStringLogger>());
     //auto durationStringToGameCommand = speedTestStringToGameCommand(); //should be < 300ns release <1300 ns debug
     //auto durationStringSplit = speedTestStringSplit(); //should be < 260ns release

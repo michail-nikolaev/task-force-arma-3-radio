@@ -1,8 +1,8 @@
 #pragma once
 // Typed TeamSpeak identifiers and the Arma net id (creator:object)
 #include "public_definitions.h" //anyID
+#include <charconv>
 #include <cstdint>
-#include <cstdlib>
 #include <cstring>
 #include <string_view>
 
@@ -35,11 +35,10 @@ namespace dataType {
     class NetID {
     public:
         NetID(std::string_view netIDStr) {
-            const char *idStr = strchr(netIDStr.data(), ':');
-            if (idStr) {
-                creator = atoi(netIDStr.data());
-                objID = atoi(idStr + 1);
-            }
+            const auto colonPos = netIDStr.find(':');
+            if (colonPos == std::string_view::npos) return;
+            std::from_chars(netIDStr.data(), netIDStr.data() + colonPos, creator);
+            std::from_chars(netIDStr.data() + colonPos + 1, netIDStr.data() + netIDStr.size(), objID);
         }
         bool operator<(const NetID &other) const {
             return creator < other.creator || objID < other.objID;

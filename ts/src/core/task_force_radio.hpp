@@ -1,4 +1,5 @@
 #pragma once
+#include <charconv>
 #include <cstdint>
 #include <string>
 #include "core/settings.hpp"
@@ -144,11 +145,9 @@ public:
         explicit Version(std::string versionStr) {
             auto split = text::split(versionStr, '.');
             for (auto& it : split) {
-                try {
-                    versionNumbers.push_back(std::stoi(std::string(it)));
-                } catch(...) {
-                    versionNumbers.push_back(-1);
-                }
+                int number = -1;
+                const auto [ptr, ec] = std::from_chars(it.data(), it.data() + it.size(), number);
+                versionNumbers.push_back(ec == std::errc() && ptr == it.data() + it.size() ? number : -1);
             }
         }
 

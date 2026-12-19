@@ -1,5 +1,7 @@
 #include "core/antennaManager.hpp"
 #include "core/task_force_radio.hpp"
+#include <algorithm>
+#include <limits>
 
 AntennaManager::AntennaManager() {
     TFAR::getInstance().doDiagReport.connect([this](std::stringstream& diag) {
@@ -21,19 +23,15 @@ AntennaManager::AntennaManager() {
 
 AntennaConnection AntennaManager::findConnection(const Position3D& from, float maxDistanceToAnt, const Position3D& to) {
     LockGuard_shared slock(m_lock);
-    //Prefilter antennas that can be reached by sender / reach to receiver
-    std::vector<std::shared_ptr<Antenna>> reachableAntennas;
-    std::shared_ptr<Antenna> bestAntenna = nullptr;
-    float lowestLoss = 1.f;
-
+    //The signal either travels direct between the two radios or via an antenna;
+    //among the antennas the sender can reach and that reach the receiver, the lowest-loss one wins
     const float maxDistToAntSquared = maxDistanceToAnt*maxDistanceToAnt;
-    std::copy_if(antennas.begin(), antennas.end(), std::back_inserter(reachableAntennas), [from, maxDistToAntSquared, to](const auto& ant)
-    {
-        return ant->canBeReachedBy(from, maxDistToAntSquared) && ant->canReach(to);
-    });
+    std::shared_ptr<Antenna> bestAntenna = nullptr;
+    float lowestLoss = std::numeric_limits<float>::max();
 
-    //#TODO better algo...?
-    for (auto& ant : reachableAntennas) {
+    for (const auto& ant : antennas) {
+        //#TODO better algo than this linear scan (e.g. spatial index) if antenna counts ever grow
+        if (!ant->canBeReachedBy(from, maxDistToAntSquared) || !ant->canReach(to)) continue;
         const auto loss = ant->connectionLoss(from, maxDistanceToAnt, to);
         if (loss < lowestLoss) {
             bestAntenna = ant;
@@ -46,7 +44,8 @@ AntennaConnection AntennaManager::findConnection(const Position3D& from, float m
 }
 
 void AntennaManager::addAntenna(Antenna ant) {
-    if (ant.getID().isNull()) return;
+    //A tower without a valid id or with a non-positive range can never be part of a connection
+    if (ant.getID().isNull() || ant.getRange() <= 0.f) return;
     LockGuard_exclusive lock(m_lock);
     const auto found = findAntenna(ant);
     if (found != antennas.end()) {
@@ -65,5 +64,5 @@ void AntennaManager::removeAntenna(const NetID& antennaID) {
 }
 
 std::vector<std::shared_ptr<Antenna>>::iterator AntennaManager::findAntenna(const NetID& antennaID) {
-    return std::_Find_pr(antennas.begin(), antennas.end(), antennaID, [](const auto& left, const NetID & right) {return *left == right; });
+    return std::find_if(antennas.begin(), antennas.end(), [&antennaID](const auto& ant) { return *ant == antennaID; });
 }

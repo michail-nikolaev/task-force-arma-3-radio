@@ -55,7 +55,7 @@ public:
     //Setters
     void setID(NetID _id) { id = _id; }
     void setPos(Position3D _pos) { pos = std::move(_pos); }
-    void setRange(float _range) { range = _range; }
+    void setRange(float _range) { range = _range; rangeSquared = _range * _range; }
     void setSatelliteUplink(bool hasUplink) { satUplink = hasUplink; }
     //Getters
     NetID getID() const { return id; }
@@ -81,7 +81,8 @@ public:
     AntennaConnection(Position3D _from, std::shared_ptr<Antenna> _overAntenna,Position3D _to,float _loss) : 
         from(std::move(_from)), overAntenna(std::move(_overAntenna)), to(std::move(_to)), loss(_loss) {}
     float getLoss() const { return loss; }
-    bool isNull() const { return loss == 7.f; }//Magic number. Loss will never be >1
+    //Null until an antenna path is assigned; a real path's loss is the sum of its two legs (< 2)
+    bool isNull() const { return !overAntenna; }
     std::shared_ptr<Antenna> getAntenna() const { return overAntenna; }
 
     std::ostream&  operator<<(std::ostream& str) const {
@@ -99,7 +100,7 @@ private:
     Position3D from;
     std::shared_ptr<Antenna> overAntenna;
     Position3D to;
-    float loss {7.f};
+    float loss {7.f}; //sentinel while isNull(); getLoss() then never wins an errorLevel min
 };
 
 inline std::ostream& operator<<(std::ostream &os, const AntennaConnection& w) {

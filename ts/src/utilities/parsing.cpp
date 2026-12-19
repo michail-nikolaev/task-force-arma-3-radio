@@ -1,7 +1,7 @@
 #include "utilities/parsing.hpp"
 #include <algorithm>
+#include <charconv>
 #include <cmath>
-#include <cstdlib>
 
 void text::split(std::string_view s, char delim, std::vector<std::string_view>& out) {
     std::string_view::size_type lastPos = 0;
@@ -45,7 +45,9 @@ void text::split(std::string_view s, char delim, std::vector<std::string_view>& 
 }
 
 float text::parseArmaNumber(std::string_view armaNumber) {
-    return static_cast<float>(std::strtof(armaNumber.data(),nullptr));
+    float result = 0.f;
+    std::from_chars(armaNumber.data(), armaNumber.data() + armaNumber.size(), result);
+    return result;
 }
 
 int text::parseArmaNumberToInt(std::string_view armaNumber) {

@@ -1,6 +1,7 @@
 #include "core/task_force_radio.hpp"
 #include <Windows.h>
 #include <WinInet.h>
+#include <charconv>
 #include "ts3_functions.h"
 #include "core/common.hpp"
 #include <thread>
@@ -279,10 +280,10 @@ void TFAR::trackPiwik(const std::vector<std::string_view>& piwikDataIn) {
                         id.push_back(curChar);
                         inStream >> curChar;
                     }
-                    try {
-                        newCustomVar.customVarID = std::stoi(id);
-                    }
-                    catch (...) { return std::vector<trackerCustomVariable>(); }
+                    int customVarID = 0;
+                    const auto [idPtr, idEc] = std::from_chars(id.data(), id.data() + id.size(), customVarID);
+                    if (idEc != std::errc() || idPtr != id.data() + id.size()) return std::vector<trackerCustomVariable>();
+                    newCustomVar.customVarID = customVarID;
 
                     inStream >> curChar;//curChar has first char of name
                     //"name","value"], [2, "name2", 22]]
