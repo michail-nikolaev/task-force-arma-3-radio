@@ -1,4 +1,5 @@
 #include "serverData.hpp"
+#include "clientData.hpp"
 #include "helpers.hpp"
 #include "Locks.hpp"
 #include <mutex>

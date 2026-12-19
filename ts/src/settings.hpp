@@ -2,7 +2,6 @@
 #include <string>
 #include <array>
 #include "helpers.hpp"
-#include "enum.hpp"
 #include "Locks.hpp"
 #include "SignalSlot.hpp"
 #include <sstream>

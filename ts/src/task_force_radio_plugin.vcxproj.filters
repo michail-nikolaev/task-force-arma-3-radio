@@ -105,6 +105,7 @@
     </ClCompile>
     <ClCompile Include="serverData.cpp" />
     <ClCompile Include="clientData.cpp" />
+    <ClCompile Include="clientDataEffects.cpp" />
     <ClCompile Include="Logger.cpp">
       <Filter>Logging</Filter>
     </ClCompile>
@@ -125,6 +126,7 @@
       <Filter>Sound</Filter>
     </ClCompile>
     <ClCompile Include="Teamspeak.cpp" />
+    <ClCompile Include="TfarSlashCommands.cpp" />
     <ClCompile Include="datatypes.cpp">
       <Filter>Misc</Filter>
     </ClCompile>
@@ -306,10 +308,8 @@
     <ClInclude Include="settings.hpp" />
     <ClInclude Include="serverData.hpp" />
     <ClInclude Include="clientData.hpp" />
+    <ClInclude Include="clientDataEffects.hpp" />
     <ClInclude Include="helpers.hpp" />
-    <ClInclude Include="enum.hpp">
-      <Filter>Misc</Filter>
-    </ClInclude>
     <ClInclude Include="Locks.hpp">
       <Filter>Misc</Filter>
     </ClInclude>
@@ -317,6 +317,7 @@
       <Filter>Misc</Filter>
     </ClInclude>
     <ClInclude Include="Teamspeak.hpp" />
+    <ClInclude Include="TfarSlashCommands.hpp" />
     <ClInclude Include="CommandProcessor.hpp" />
     <ClInclude Include="common.hpp" />
     <ClInclude Include="Logger.hpp">

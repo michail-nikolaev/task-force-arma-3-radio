@@ -712,6 +712,7 @@
     <ClCompile Include="..\include\sqlite3\sqlite3.c" />
     <ClCompile Include="antennaManager.cpp" />
     <ClCompile Include="clientData.cpp" />
+    <ClCompile Include="clientDataEffects.cpp" />
     <ClCompile Include="CommandProcessor.cpp" />
     <ClCompile Include="datatypes.cpp" />
     <ClCompile Include="debugExecutable.cpp">
@@ -737,6 +738,7 @@
     <ClCompile Include="SharedMemoryHandler.cpp" />
     <ClCompile Include="task_force_radio.cpp" />
     <ClCompile Include="Teamspeak.cpp" />
+    <ClCompile Include="TfarSlashCommands.cpp" />
     <ClCompile Include="TextRenderer.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -773,12 +775,12 @@
     <ClInclude Include="..\include\ts3_functions.h" />
     <ClInclude Include="antennaManager.h" />
     <ClInclude Include="clientData.hpp" />
+    <ClInclude Include="clientDataEffects.hpp" />
     <ClInclude Include="Clunk.h" />
     <ClInclude Include="CommandProcessor.hpp" />
     <ClInclude Include="common.hpp" />
     <ClInclude Include="datatypes.hpp" />
     <ClInclude Include="DebugUI.h" />
-    <ClInclude Include="enum.hpp" />
     <ClInclude Include="helpers.hpp" />
     <ClInclude Include="Locks.hpp" />
     <ClInclude Include="Logger.hpp" />
@@ -796,6 +798,7 @@
     <ClInclude Include="SignalSlot.hpp" />
     <ClInclude Include="task_force_radio.hpp" />
     <ClInclude Include="Teamspeak.hpp" />
+    <ClInclude Include="TfarSlashCommands.hpp" />
     <ClInclude Include="TextRenderer.h" />
     <ClInclude Include="version.h" />
   </ItemGroup>

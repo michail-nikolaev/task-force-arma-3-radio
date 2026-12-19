@@ -5,10 +5,8 @@
 #include <vector>
 #include "Logger.hpp"
 #include "task_force_radio.hpp"
+#include "TfarSlashCommands.hpp"
 #include "version.h"
-#include <ctime> // localtime
-#include <iomanip> // put_time
-#include <filesystem>
 using namespace dataType;
 struct TS3Functions ts3Functions;
 
@@ -839,86 +837,22 @@ int ts3plugin_processCommand(uint64 serverConnectionHandlerID, const char* comma
 
     
 
+    //Gate stays here on purpose: every command except rstflt requires allowDebugging
     if (TFAR::config.get<bool>(Setting::allowDebugging) && std::string(command) == "diag") {
-        std::stringstream diag;
-        const auto now = std::chrono::system_clock::now();
-        const auto in_time_t = std::chrono::system_clock::to_time_t(now);
-        diag << "diag from " << std::put_time(std::localtime(&in_time_t), "%H:%M:%S") << "\n";
-        TFAR::getInstance().doDiagReport(diag);
-        ts3Functions.printMessageToCurrentTab(diag.str().c_str());
-        return 0; /* Plugin handled command */
+        return TfarSlashCommands::writeDiagDump();
     }
     if (TFAR::config.get<bool>(Setting::allowDebugging) && std::string(command) == "pos") {
-        std::stringstream diag;
-        TFAR::getInstance().doTypeDiagReport("pos",diag);
-        ts3Functions.printMessageToCurrentTab(diag.str().c_str());
-        return 0; /* Plugin handled command */
+        return TfarSlashCommands::writePosDump();
     }
+    //Quirk: 4-char prefix match on purpose ("/tfar fullscreen" dumps too) - do not "fix"
     if (TFAR::config.get<bool>(Setting::allowDebugging) && std::string(command,4) == "full") {
-        std::stringstream date;
-        const auto now = std::chrono::system_clock::now();
-        const auto in_time_t = std::chrono::system_clock::to_time_t(now);
-        date << std::put_time(std::localtime(&in_time_t), "%d-%m_%H-%M-%S");
-        const auto dateString = date.str();
-
-        auto basePath = std::string(getenv("appdata")) + R"(\TS3Client\logs\)"+ dateString +"\\";
-        std::error_code err;
-
-        std::filesystem::create_directories(basePath, err);
-
-        std::filesystem::copy(std::string(getenv("appdata")) + R"(\TS3Client\TFAR_pluginCommands.log)", basePath + "TFAR_pluginCommands.log", err);
-        std::filesystem::copy(std::string(getenv("appdata")) + R"(\TS3Client\TFAR_gameCommands.log)", basePath + "TFAR_gameCommands.log", err);
-
-        auto clientDataDir = TFAR::getServerDataDirectory()->getClientDataDirectory(Teamspeak::getCurrentServerConnection());
-        if (!clientDataDir) return 1;
-        clientDataDir->forEachClient([&basePath](const std::shared_ptr<clientData>& cli) {
-            auto messages = std::move(cli->messages);
-            cli->offset = 0;
-            auto nick = cli->getNickname();
-            constexpr auto illegalChars = R"(\/:?"<>|)"sv;
-            for (auto it = nick.begin(); it < nick.end(); ++it) {
-                if (illegalChars.find(*it) != std::string::npos)
-                    *it = ' ';
-            }
-
-            std::ofstream fs(basePath + "CL_" + nick + ".log");
-            for (auto& msg : messages) {
-                fs << msg << '\n';
-            }
-
-            std::ofstream vdl(basePath + "VDL_" + nick + ".log");
-            cli->verboseDataLog(vdl);
-        });
-
-
-        std::stringstream diag;
-        diag << "diag from " << dateString << "\n";
-        TFAR::getInstance().doDiagReport(diag);
-
-        std::ofstream fsd(basePath + "diag.log");
-        fsd << command << "\n" << diag.str() ;
-
-        std::stringstream pos;
-        TFAR::getInstance().doTypeDiagReport("pos", diag);
-        std::ofstream fsp(basePath + "pos.log");
-        fsp << command << "\n" << diag.str();
-
-
-        ts3Functions.printMessageToCurrentTab((std::string("TFAR: logged to ")+ basePath).c_str());
-        return 0; /* Plugin handled command */
+        return TfarSlashCommands::writeFullDiagDump(command);
     }
     if (std::string(command) == "rstflt") {
-        auto clientDataDir = TFAR::getServerDataDirectory()->getClientDataDirectory(Teamspeak::getCurrentServerConnection());
-        if (!clientDataDir) return 1;
-        clientDataDir->forEachClient([](const std::shared_ptr<clientData>& cli) {
-            cli->effects.resetRadioEffect();
-            ts3Functions.printMessageToCurrentTab((std::string("TFAR: filter reset ") + cli->getNickname()).c_str());
-        });
-        return 0; /* Plugin handled command */
+        return TfarSlashCommands::resetFilters();
     }
     if (TFAR::config.get<bool>(Setting::allowDebugging) && std::string(command) == "debug") {
-        TFAR::debugUI.run();
-        return 0; /* Plugin handled command */
+        return TfarSlashCommands::runDebugUi();
     }
     return 1;  /* Plugin didn't handle command */
 }

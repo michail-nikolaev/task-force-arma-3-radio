@@ -17,7 +17,7 @@ pipe_handler::~pipe_handler() {
     CloseHandle(pipe);
     CloseHandle(waitForDataEvent);
 }
-extern volatile bool pipeConnected;
+extern std::atomic<bool> pipeConnected;
 bool pipe_handler::getData(std::string& output, std::chrono::milliseconds timeout) {
     output.resize(4096);
 

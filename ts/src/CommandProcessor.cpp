@@ -9,14 +9,15 @@
 #include "Teamspeak.hpp"
 #include "antennaManager.h"
 #include "version.h"
+#include <atomic>
 #include <iomanip>
 #include <filesystem>
 #include <string_view>
 
 using namespace std::literals::string_view_literals;
 
-volatile bool skipTangentOff = false;
-volatile bool waitingForTangentOff = false;
+std::atomic<bool> skipTangentOff = false;
+std::atomic<bool> waitingForTangentOff = false;
 CriticalSectionLock tangentCriticalSection{ "tangentCriticalSection" };
 extern bool isSeriousModeEnabled(TSServerID serverConnectionHandlerID, TSClientID clientId);
 extern void setGameClientMuteStatus(TSServerID serverConnectionHandlerID, TSClientID clientID, std::pair<bool, bool> isOverRadio = { false,false });
@@ -630,6 +631,7 @@ std::string CommandProcessor::ts_info(std::string_view command) {
 
 void CommandProcessor::process_tangent_off(PTTDelayArguments arguments) {
     ProfileFunction;
+    //Intentional unsynchronized store before the lock below: a concurrent PTT press must observe this (press-cancels-release handshake)
     waitingForTangentOff = true;
     if (arguments.pttDelay > 0ms)
         std::this_thread::sleep_for(arguments.pttDelay);

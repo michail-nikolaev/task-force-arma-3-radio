@@ -1,6 +1,17 @@
 #pragma once
-#include "clientData.hpp"
+#include "common.hpp"
 #include "Locks.hpp"
+#include <algorithm>
+#include <functional>
+#include <map>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <tuple>
+#include <vector>
+
+class clientData; //Only shared_ptr/tuple members here - full type is needed in serverData.cpp only
 
 
 

@@ -13,12 +13,23 @@ namespace profiler {
 }
 
 
+//Single profiler config block - #ifndef-guarded so include order (or /D) can never redefine; profilers.hpp is the entry point, ProfilerTracy.hpp only assumes it
 #ifdef isCI
+#ifndef ENABLE_API_PROFILER
 #define ENABLE_API_PROFILER 0     // Disabled for release builds
+#endif
+#ifndef ENABLE_PLUGIN_LOGS
 #define ENABLE_PLUGIN_LOGS 1
+#endif
 #else
 //#define ENABLE_API_PROFILER 1     // Comment this line to disable the profiler
+#ifndef ENABLE_TRACY_PROFILER
+#ifdef _DEBUG
+#define ENABLE_TRACY_PROFILER 0 //Can't use __LINE__ in /ZI build
+#else
 #define ENABLE_TRACY_PROFILER 1
+#endif
+#endif
 #endif
 
 #include "ProfilerTracy.hpp"

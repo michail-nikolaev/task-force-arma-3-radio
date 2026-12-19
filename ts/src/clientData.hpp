@@ -1,15 +1,13 @@
 #pragma once
 #include "common.hpp"
-#include <map>
-#include "RadioEffect.hpp"
-#include "Clunk.h"
-#include <clunk/wav_file.h>
-#include "simpleSource/SimpleComp.h"
+#include "helpers.hpp"
+#include "SampleBuffer.hpp"
 #include <memory> //shared_ptr
-#include <unordered_map>
 #include "Locks.hpp"
 #include "antennaManager.h"
 #include <set>
+
+class clientDataEffects;
 
 enum class sendingRadioType {   //Receiving FROM senders Radio.
     LISTEN_TO_SW,
@@ -69,190 +67,12 @@ struct unitPositionPacket {
     bool myData{false}; //Has to be last element
 };
 
-class clientDataEffects {
-public:
-    clientDataEffects() {
-
-        compressor.setSampleRate(48000);
-        compressor.setThresh(80);
-        compressor.setRelease(300);
-        compressor.setAttack(1);
-        compressor.setRatio(0.1);
-        compressor.initRuntime();
-
-        resetRadioEffect();
-    }
-    ~clientDataEffects() = default;
-
-
-    Dsp::SimpleFilter<Dsp::Butterworth::BandPass<2>, MAX_CHANNELS>* getSpeakerPhone(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!filtersPhone.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            filtersPhone[key] = std::make_unique<Dsp::SimpleFilter<Dsp::Butterworth::BandPass<2>, MAX_CHANNELS>>();
-            filtersPhone[key]->setup(2, 48000, 1850, 1550);
-        }
-        return filtersPhone[key].get();
-    }
-
-    Dsp::SimpleFilter<Dsp::Butterworth::BandPass<1>, MAX_CHANNELS>* getSpeakerFilter(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!filtersSpeakers.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            filtersSpeakers[key] = std::make_unique<Dsp::SimpleFilter<Dsp::Butterworth::BandPass<1>, MAX_CHANNELS>>();
-            filtersSpeakers[key]->setup(1, 48000, 2000, 1000);
-        }
-        return filtersSpeakers[key].get();
-    }
-
-    void removeSpeakerFilter(const std::string& key) {
-        LockGuard_exclusive lock_shared(m_lock);
-        filtersSpeakers.erase(key);
-    }
-
-    PersonalRadioEffect* getSwRadioEffect(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!swEffects.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            swEffects[key] = std::make_unique<PersonalRadioEffect>();
-        }
-        return swEffects[key].get();
-    }
-
-    LongRangeRadioEffect* getLrRadioEffect(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!lrEffects.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            lrEffects[key] = std::make_unique<LongRangeRadioEffect>();
-        }
-        return lrEffects[key].get();
-    }
-
-    AirborneRadioEffect* getAirborneRadioEffect(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!airborneEffects.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            airborneEffects[key] = std::make_unique<AirborneRadioEffect>();
-        }
-        return airborneEffects[key].get();
-    }
-
-
-    UnderWaterRadioEffect* getUnderwaterRadioEffect(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!ddEffects.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            ddEffects[key] = std::make_unique<UnderWaterRadioEffect>();
-        }
-        return ddEffects[key].get();
-    }
-
-    Clunk* getClunk(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!clunks.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            clunks[key] = std::make_unique<Clunk>();
-        }
-        return clunks[key].get();
-    }
-
-    void removeClunk(const std::string& key) {
-        LockGuard_exclusive lock(m_lock);
-        clunks.erase(key);
-    }
-
-    Dsp::SimpleFilter<Dsp::Butterworth::LowPass<4>, MAX_CHANNELS>* getFilterCantSpeak(const std::string& key) {
-        LockGuard_shared lock_shared(m_lock);
-        if (!filtersCantSpeak.count(key)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            filtersCantSpeak[key] = std::make_unique<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<4>, MAX_CHANNELS>>();
-            filtersCantSpeak[key]->setup(4, 48000, 100);
-        }
-        return filtersCantSpeak[key].get();
-    }
-
-    void removeFilterCantSpeak(const std::string& key) {
-        LockGuard_exclusive lock(m_lock);
-        filtersCantSpeak.erase(key);
-    }
-
-    Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>* getFilterVehicle(const std::string& key, float vehicleVolumeLoss) {
-        const auto byKey = key + std::to_string(vehicleVolumeLoss);
-        LockGuard_shared lock_shared(m_lock);
-        if (!filtersVehicle.count(byKey)) {
-            lock_shared.unlock();
-            LockGuard_exclusive lock_exclusive(m_lock);
-            filtersVehicle[byKey] = std::make_unique<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>>();
-            filtersVehicle[byKey]->setup(2, 48000, 20000 * (1.0 - vehicleVolumeLoss) / 4.0);
-        }
-        return filtersVehicle[byKey].get();
-    }
-
-    void removeFilterVehicle(const std::string& key) {
-        LockGuard_exclusive lock(m_lock);
-        filtersVehicle.erase(key);
-    }
-
-    std::map<uint8_t, std::unique_ptr<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>>> filtersObjectInterception;
-
-    Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>* getFilterObjectInterception(uint8_t objectCount);
-
-
-    chunkware_simple::SimpleComp compressor;
-    void resetRadioEffect() {
-        LockGuard_exclusive lock(m_lock);
-        swEffects.clear();
-        lrEffects.clear();
-        ddEffects.clear();
-        filtersSpeakers.clear();
-        filtersPhone.clear();
-    }
-
-    void resetVoices() {
-        LockGuard_exclusive lock(m_lock);
-        //clunks.clear();
-        filtersCantSpeak.clear();
-        filtersVehicle.clear();
-    }
-private:
-    ReadWriteLock m_lock{"clientDataEffects"};
-
-    //Filters and Effects
-    template<typename T>
-    using effectMap = std::map<std::string, std::unique_ptr<T>, std::less<>>;
-
-    effectMap<PersonalRadioEffect> swEffects;
-    effectMap<LongRangeRadioEffect> lrEffects;
-    effectMap<AirborneRadioEffect> airborneEffects;
-    effectMap<UnderWaterRadioEffect> ddEffects;
-    effectMap<Clunk> clunks;
-
-    effectMap<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<4>, MAX_CHANNELS>> filtersCantSpeak;
-    effectMap<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>> filtersVehicle;
-    effectMap<Dsp::SimpleFilter<Dsp::Butterworth::BandPass<1>, MAX_CHANNELS>> filtersSpeakers;
-    effectMap<Dsp::SimpleFilter<Dsp::Butterworth::BandPass<2>, MAX_CHANNELS>> filtersPhone;
-};
-
-
-
-
-
-
 class clientData { //enable_shared_from_this doesn't work.. don't ask me
 public:
 
 
-    explicit clientData(TSClientID _clientID) : clientId(_clientID) {
-
-    }
+    explicit clientData(TSClientID _clientID);
+    ~clientData();
 
 
     void updatePosition(const unitPositionPacket & packet);
@@ -327,7 +147,7 @@ public:
     bool isEnemyToPlayer{ false };
     uint8_t receivingTransmission = 0; //This unit is currently receiving a transmission. Only works for local player
     std::set<std::string, std::less<>> receivingFrequencies;
-    clientDataEffects effects;
+    std::unique_ptr<clientDataEffects> effects;
     SampleBuffer OISampleBuffer;
 private:
     mutable ReadWriteLock m_lock{"clientData"};

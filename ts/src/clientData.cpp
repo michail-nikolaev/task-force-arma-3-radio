@@ -1,4 +1,5 @@
 #include "clientData.hpp"
+#include "clientDataEffects.hpp"
 #include "Logger.hpp"
 #include "task_force_radio.hpp"
 #include "antennaManager.h"
@@ -25,9 +26,6 @@ void LISTED_INFO::operator<<(std::ostream& str) const {
     str << "antennaConnection:\n" << antennaConnection << "\n";
 }
 
-extern float debugDisplayThing;
-extern float debugDisplayThing2;
-
 //double interpTo(double target) {
 //    static double lastFreq;
 //    static std::chrono::system_clock::time_point lastTick;
@@ -50,30 +48,11 @@ extern float debugDisplayThing2;
 //    return lastFreq;
 //}
 
-Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>*
- clientDataEffects::getFilterObjectInterception(uint8_t objectCount) {
-    objectCount = std::min(objectCount, static_cast<uint8_t>(5));
-    static float lastStrength = 400;
-    if (auto newStrength = TFAR::config.get<float>(Setting::objectInterceptionStrength); newStrength != lastStrength) {
-        LockGuard_exclusive lock_exclusive(m_lock);
-        filtersObjectInterception.clear();
-        lastStrength = newStrength;
-    }
+clientData::clientData(TSClientID _clientID) : clientId(_clientID), effects(std::make_unique<clientDataEffects>()) {
 
-    debugDisplayThing = 2000 - (objectCount * lastStrength);
-    debugDisplayThing2 = objectCount;
-    LockGuard_shared lock_shared(m_lock);
-    if (!filtersObjectInterception.count(objectCount)) {
-        lock_shared.unlock();
-        LockGuard_exclusive lock_exclusive(m_lock);
-        filtersObjectInterception[objectCount] = std::make_unique<Dsp::SimpleFilter<
-            Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>>();
-
-        filtersObjectInterception[objectCount]->setup(2, 48000, 2000 - (objectCount * lastStrength));
-        //#TODO not happy with that..
-    }
-    return filtersObjectInterception[objectCount].get();
 }
+
+clientData::~clientData() = default;
 
 void clientData::updatePosition(const unitPositionPacket & packet) {
     LockGuard_exclusive lock(m_lock);

@@ -13,6 +13,7 @@
 #include <map>
 #include <vector>
 #include <algorithm>
+#include <atomic>
 #include "public_rare_definitions.h"
 #include "ts3_functions.h"
 #include "plugin.h"
@@ -25,6 +26,7 @@
 
 
 #include "clientData.hpp"
+#include "clientDataEffects.hpp"
 #include "serverData.hpp"
 #include "task_force_radio.hpp"
 #include "common.hpp"
@@ -43,8 +45,8 @@
 std::thread threadPipeHandle;
 std::thread threadService;
 
-volatile bool exitThread = FALSE;
-volatile bool pipeConnected = false;
+std::atomic<bool> exitThread = FALSE;
+std::atomic<bool> pipeConnected = false;
 
 void log_string(std::string message, LogLevel level) {
     Logger::log(LoggerTypes::teamspeakClientlog, message, level);//Default loglevel is Info
@@ -55,11 +57,11 @@ bool isSeriousModeEnabled(TSServerID serverConnectionHandlerID, TSClientID clien
     return !serious_mod_channel_name.empty() && Teamspeak::isInChannel(serverConnectionHandlerID, clientId, serious_mod_channel_name);
 }
 
-float effectErrorFromDistance(sendingRadioType radioType, float distance, std::shared_ptr<clientData>& data) {
+float effectErrorFromDistance(sendingRadioType radioType, float distance, const std::shared_ptr<clientData>& data) {
     auto maxD = 1.0f;//We don't want division by 0 do we?
     switch (radioType) {
         case sendingRadioType::LISTEN_TO_SW: maxD = static_cast<float>(data->range); break;
-        case sendingRadioType::LISTEN_TO_LR: maxD = static_cast<float>(data->range);
+        case sendingRadioType::LISTEN_TO_LR: maxD = static_cast<float>(data->range); break;
         default: break;
     }
     return distance / maxD;
@@ -87,7 +89,7 @@ void setGameClientMuteStatus(TSServerID serverConnectionHandlerID, TSClientID cl
         } else {
             mute = true;
         }
-        if (mute && clientData) clientData->effects.resetVoices();
+        if (mute && clientData) clientData->effects->resetVoices();
     }
     Teamspeak::setClientMute(serverConnectionHandlerID, clientID, mute);
 }
@@ -452,6 +454,232 @@ void ts3plugin_onEditMixedPlaybackVoiceDataEvent(uint64 serverConnectionHandlerI
 
 #define LOG3DMUTE(x)  clientData->circularLog(x);
 
+//Named tunables of the receive chain
+constexpr int DIRECT_SPEECH_DISTANCE_MARGIN = 15;      //Meters added to the sender's voice volume to form the direct-speech (non-radio) hearing radius
+constexpr float RADIO_EFFECT_GAIN = 0.35f;             //Gain of the generated radio distortion signal mixed under the voice - effect loudness relative to the transmission
+constexpr float HEADSET_LOWERED_GAIN = 0.1f;           //Volume multiplier for radios and intercom while the headsetLowered setting is on
+constexpr float SPEAKER_PHONE_GAIN = 10.0f;            //Gain boost for voices routed through the speaker phone effect
+constexpr int SPEAKER_VOLUME_THRESHOLD = 20;           //Sender volume at/above which the speaker counts as loud - distance then comes straight from the volume
+constexpr float SPEAKER_VOLUME_DIVISOR = 10.f;         //Quiet speaker: volume divided by this is the fraction of the game's speakerDistance setting
+constexpr float SPEAKER_LOUD_VOLUME_MULTIPLIER = 1.9f; //Loud speaker: hearing distance in meters per volume point
+constexpr int INTERCOM_DUCK_VOLUME_THRESHOLD = 2;      //Incoming LR transmission above this volume ducks the intercom by intercomDucking
+constexpr float VEHICLE_ISOLATION_EPSILON = 0.01f;     //Combined vehicle isolation below this is treated as none - vehicle filter skipped
+constexpr float VEHICLE_ISOLATION_MAX = 0.99f;         //Clamp for combined vehicle isolation - never fully mute through a vehicle
+constexpr float VEHICLE_LOSS_EXPONENT = 1.2f;          //Exponent on the remaining (1 - isolation) factor - shapes the vehicle attenuation curve
+
+enum class MuteReason {
+    None,             //audible, keep processing
+    Self,             //own voice without info/plugin - silenced without a log
+    NoPlugin,         //sender without info/plugin - "TFAR nosim NoPlugEn"
+    SpectatorsMuted,  //muteSpectators: both spectating - silenced without a log
+    SeriousSpectator, //serious mode blocks non-hearable spectators
+};
+
+//Snapshot of everything the hearing rules read - no TS3/singleton access inside evaluateHearing
+struct HearingInputs {
+    bool senderKnown = true;
+    bool selfKnown = false;
+    bool pluginEnabled = false;
+    bool isSelf = false;
+    bool inGame = false;
+    bool selfAlive = false;
+    bool senderAlive = false;
+    bool seriousMode = false;
+    bool selfSpectating = false;
+    bool senderSpectating = false;
+    bool senderEnemy = false;
+    bool muteSpectators = false;
+    bool spectatorNotHearEnemies = false;
+    bool spectatorCanHearFriendlies = false;
+    int voiceVolume = 0;
+    //Only fillable late: the distance reads time-interpolated positions
+    bool hasDistance = false;
+    float distanceFromClient = 0.f;
+};
+
+struct HearingDecision {
+    MuteReason reason = MuteReason::None;
+    bool nullBuffer = false;                      //early exit: silence the buffer
+    bool isHearableInSpectator = false;           //for the spectator-hearing diagnostic text
+    bool isNotHearableInNonPureSpectator = false; //for the direct-speech-range diagnostic text
+    bool directSpeech = false;                    //run the direct speech chain
+    bool outOfRange = false;                      //direct-speech-range diagnostic + silence the direct speech part
+};
+
+static HearingDecision evaluateHearing(const HearingInputs& in) {
+    HearingDecision out;
+    if (!in.senderKnown || !in.selfKnown || !in.pluginEnabled) {
+        if (in.isSelf) {
+            out.reason = MuteReason::Self;
+            out.nullBuffer = true;
+            return out;
+        }
+        out.reason = MuteReason::NoPlugin;
+        if (in.seriousMode && in.selfAlive && in.inGame && in.pluginEnabled)
+            out.nullBuffer = true; //alive player hears only alive players in serious mode
+        return out;
+    }
+    //If I am dead and the speaker spectating, ignore if other spectators should be muted
+    if (in.muteSpectators && in.selfSpectating && in.senderSpectating) {
+        out.reason = MuteReason::SpectatorsMuted;
+        out.nullBuffer = true;
+        return out;
+    }
+    //If we are dead we can't hear anyone in seriousMode. And if we are alive we can't hear the dead.
+    //NonPure normalPlayer->Spectator
+    out.isNotHearableInNonPureSpectator = in.selfSpectating && ((in.senderEnemy && in.spectatorNotHearEnemies) || (!in.senderEnemy && !in.spectatorCanHearFriendlies));
+    //Other player is also a spectator. So we always hear him without 3D positioning
+    const bool hearableInPureSpectator = in.selfSpectating && in.senderSpectating;
+    out.isHearableInSpectator = hearableInPureSpectator || !out.isNotHearableInNonPureSpectator;
+
+    if (!out.isHearableInSpectator && in.seriousMode && (!in.selfAlive || !in.senderAlive)) {
+        out.reason = MuteReason::SeriousSpectator;
+        out.nullBuffer = true;
+        return out;
+    }
+    if (in.hasDistance) {
+        out.directSpeech = !in.isSelf && !in.senderSpectating && !out.isNotHearableInNonPureSpectator && //We don't hear spectators and enemy units(if enabled in config)....
+            in.distanceFromClient <= in.voiceVolume + DIRECT_SPEECH_DISTANCE_MARGIN;
+        out.outOfRange = !out.directSpeech && !hearableInPureSpectator;//.... unless we are both spectating
+    }
+    return out;
+}
+
+//Exactly equivalent to the old "info.on < receivingRadioType::LISTED_ON_NONE" enum-order trick
+static bool isRadioSender(receivingRadioType on) {
+    return on == receivingRadioType::LISTED_ON_SW || on == receivingRadioType::LISTED_ON_LR;
+}
+
+static float radioErrorLevel(const LISTED_INFO& info, float radioDistance, const std::shared_ptr<clientData>& clientData) {
+    return std::min(info.antennaConnection.getLoss(), effectErrorFromDistance(info.over, radioDistance, clientData));
+}
+
+static void processRadioDigitalSw(SampleBuffer& radio_buffer, float volumeLevel, const LISTED_INFO& info,
+    const std::shared_ptr<clientData>& clientData, float radioDistance, std::stringstream& processLog) {
+    processLog << "sw rd=" << radioDistance << " rn="<< clientData->range;
+    const auto errorLevel = radioErrorLevel(info, radioDistance, clientData);
+    processLog << " rl=" << errorLevel;
+    clientData->effects->getSwRadioEffect(info.radio_id)->setErrorLeveL(errorLevel);
+
+    processRadioEffect(radio_buffer, volumeLevel * RADIO_EFFECT_GAIN, clientData->effects->getSwRadioEffect(info.radio_id), info.stereoMode);
+}
+
+static void processRadioDdUnderwater(SampleBuffer& radio_buffer, float volumeLevel, const LISTED_INFO& info,
+    const std::shared_ptr<clientData>& clientData, const Position3D& myPosition) {
+    const auto underwaterDist = myPosition.distanceUnderwater(clientData->getClientPosition());
+    const auto normalDist = myPosition.distanceTo(clientData->getClientPosition());
+    clientData->effects->getUnderwaterRadioEffect(info.radio_id)->setErrorLeveL(
+        std::min((underwaterDist * (clientData->range / helpers::distanceForDiverRadio()) + (normalDist - underwaterDist)) / clientData->range
+        , info.antennaConnection.getLoss())
+    );
+    processRadioEffect(radio_buffer, volumeLevel * RADIO_EFFECT_GAIN, clientData->effects->getUnderwaterRadioEffect(info.radio_id), info.stereoMode);
+}
+
+static void processRadioAirborne(SampleBuffer& radio_buffer, float volumeLevel, const LISTED_INFO& info,
+    const std::shared_ptr<clientData>& clientData, float radioDistance) {
+    clientData->effects->getAirborneRadioEffect(info.radio_id)->setErrorLeveL(radioErrorLevel(info, radioDistance, clientData));
+    processRadioEffect(radio_buffer, volumeLevel * RADIO_EFFECT_GAIN, clientData->effects->getAirborneRadioEffect(info.radio_id), info.stereoMode);
+}
+
+static void processRadioLr(SampleBuffer& radio_buffer, float volumeLevel, const LISTED_INFO& info,
+    const std::shared_ptr<clientData>& clientData, float radioDistance, std::stringstream& processLog) {
+    processLog << "lr rd=" << radioDistance << " rn=" << clientData->range;
+    clientData->effects->getLrRadioEffect(info.radio_id)->setErrorLeveL(radioErrorLevel(info, radioDistance, clientData));
+    processRadioEffect(radio_buffer, volumeLevel * RADIO_EFFECT_GAIN, clientData->effects->getLrRadioEffect(info.radio_id), info.stereoMode);
+}
+
+static void processRadioPhone(SampleBuffer& radio_buffer, float volumeLevel, const LISTED_INFO& info,
+    const std::shared_ptr<clientData>& clientData) {
+    helpers::processFilterStereo(radio_buffer, volumeLevel * SPEAKER_PHONE_GAIN, clientData->effects->getSpeakerPhone(info.radio_id));
+}
+
+static void processRadioTransmission(SampleBuffer& radio_buffer, float volumeLevel, const LISTED_INFO& info,
+    const std::shared_ptr<clientData>& clientData, const Position3D& myPosition, float radioDistance, std::stringstream& processLog) {
+    //Volume modifier for lowered headset - Placed here because this part of code only applies to actual non-speaker Radios
+    if (TFAR::config.get<bool>(Setting::headsetLowered)) {
+        clientData->circularLog("TFAR RSilent HeadLow");
+        volumeLevel *= HEADSET_LOWERED_GAIN;
+    }
+
+    switch (PTTDelayArguments::stringToSubtype(clientData->getCurrentTransmittingSubtype())) {
+        case PTTDelayArguments::subtypes::digital:
+            processLog << "digital ";
+            if (info.over == sendingRadioType::LISTEN_TO_SW) {
+                processRadioDigitalSw(radio_buffer, volumeLevel, info, clientData, radioDistance, processLog);
+            } else {
+                processRadioDdUnderwater(radio_buffer, volumeLevel, info, clientData, myPosition);
+            }
+            break;
+        case PTTDelayArguments::subtypes::airborne:
+            processRadioAirborne(radio_buffer, volumeLevel, info, clientData, radioDistance);
+            break;
+        case PTTDelayArguments::subtypes::digital_lr:
+            processRadioLr(radio_buffer, volumeLevel, info, clientData, radioDistance, processLog);
+            break;
+        case PTTDelayArguments::subtypes::phone:
+            processRadioPhone(radio_buffer, volumeLevel, info, clientData);
+            break;
+        default:
+            clientData->circularLog("TFAR RMute unkwn subtype");
+            radio_buffer.setToNull();
+            break;
+    }
+}
+
+static void processGroundSpeaker(SampleBuffer& radio_buffer, float volumeLevel, const LISTED_INFO& info,
+    const std::shared_ptr<clientData>& myData, const std::shared_ptr<clientData>& clientData, const Position3D& myPosition,
+    const vehicleDescriptor& myVehicleDescriptor, bool isInSameVehicle, float radioDistance, bool shouldPlayerHear) {
+    const auto distanceFromRadio = myPosition.distanceTo(info.pos);
+
+    bool sameVehicleAsMe = myVehicleDescriptor.vehicleName == info.vehicle.vehicleName;
+
+    //If we are inside the vehicle, we hear it over the internal speakers, 0 isolation.
+    const auto radioVehicleVolumeLoss =
+        sameVehicleAsMe ? 0
+            : std::clamp(myVehicleDescriptor.vehicleIsolation + info.vehicle.vehicleIsolation, 0.0f, VEHICLE_ISOLATION_MAX);
+
+    helpers::processFilterStereo(radio_buffer, SPEAKER_GAIN, clientData->effects->getSpeakerFilter(info.radio_id));
+    //Special handling for Radios that are louder than normal max. == statically placed radios
+    const auto speakerDistance = (info.volume < SPEAKER_VOLUME_THRESHOLD) ? (info.volume / SPEAKER_VOLUME_DIVISOR) * TFAR::getInstance().m_gameData.speakerDistance : info.volume*SPEAKER_LOUD_VOLUME_MULTIPLIER;
+    if (radioVehicleVolumeLoss < VEHICLE_ISOLATION_EPSILON || isInSameVehicle) {
+        radio_buffer.applyGain(helpers::volumeAttenuation(distanceFromRadio, shouldPlayerHear, speakerDistance));
+    } else {
+        helpers::processFilterStereo(radio_buffer, helpers::volumeAttenuation(distanceFromRadio, shouldPlayerHear, speakerDistance, 1.0f - radioVehicleVolumeLoss) * pow(1.0f - radioVehicleVolumeLoss, VEHICLE_LOSS_EXPONENT), clientData->effects->getFilterVehicle(info.radio_id, radioVehicleVolumeLoss));
+    }
+    if (info.waveZ < UNDERWATER_LEVEL) {
+        helpers::processFilterStereo(radio_buffer, CANT_SPEAK_GAIN, clientData->effects->getFilterCantSpeak(info.radio_id));
+    }
+
+    //Also need distance loss on speakers
+    const auto errorLevel = radioErrorLevel(info, radioDistance, clientData);
+    clientData->effects->getSwRadioEffect(info.radio_id)->setErrorLeveL(errorLevel);
+    processRadioEffect(radio_buffer, volumeLevel * RADIO_EFFECT_GAIN, clientData->effects->getSwRadioEffect(info.radio_id), info.stereoMode);
+
+    const auto relativePosition = myPosition.directionTo(info.pos);
+    const auto myViewDirection = myData->getViewDirection();
+
+    clientData->effects->getClunk(info.radio_id)->process(radio_buffer, relativePosition, myViewDirection);//interaural time difference
+    helpers::applyILD(radio_buffer, relativePosition, myViewDirection);//interaural level difference
+}
+
+static void processIntercom(SampleBuffer& radio_buffer, const std::shared_ptr<clientData>& clientData, const std::vector<LISTED_INFO>& listed_info) {
+    clientData->effects->getLrRadioEffect("intercom")->setErrorLeveL(0.f);
+    auto intercomVolume = TFAR::config.get<float>(Setting::intercomVolume);
+    if (TFAR::config.get<bool>(Setting::headsetLowered)) {
+        intercomVolume *= HEADSET_LOWERED_GAIN;
+    }
+
+    //Duck intercom if you have incoming transmission on LR
+    if (
+        std::find_if(listed_info.begin(), listed_info.end(), [](const LISTED_INFO& it) {
+            return it.on == receivingRadioType::LISTED_ON_LR && it.volume > INTERCOM_DUCK_VOLUME_THRESHOLD;
+            }) != listed_info.end()
+        )
+        intercomVolume *= 1.f - TFAR::config.get<float>(Setting::intercomDucking);
+
+    processRadioEffect(radio_buffer, intercomVolume, clientData->effects->getLrRadioEffect("intercom"), stereoMode::stereo);
+}
+
 void processVoiceData(TSServerID serverConnectionHandlerID, TSClientID clientID, short* samples, int sampleCount, int channels, bool isFromMicrophone = false) {
     if (!TFAR::getInstance().getCurrentlyInGame())
         return;
@@ -477,53 +705,49 @@ void processVoiceData(TSServerID serverConnectionHandlerID, TSClientID clientID,
 
     const bool hasPluginEnabled = isPluginEnabledForUser(serverConnectionHandlerID, clientID);
 
-    if (!clientData || !clientDataDir->myClientData || !hasPluginEnabled) {
-        if (clientID == myId) {
+    const bool isSpectator = clientData->isSpectating;
+    HearingInputs hearingInputs{
+        .senderKnown = clientData != nullptr,
+        .selfKnown = clientDataDir->myClientData != nullptr,
+        .pluginEnabled = hasPluginEnabled,
+        .isSelf = clientID == myId,
+        .inGame = TFAR::getInstance().getCurrentlyInGame(),
+        .selfAlive = alive,
+        .senderAlive = clientData->isAlive(),
+        .seriousMode = isSeriousModeEnabled(serverConnectionHandlerID, clientID),
+        .selfSpectating = clientDataDir->myClientData && clientDataDir->myClientData->isSpectating,
+        .senderSpectating = isSpectator,
+        .senderEnemy = clientData->isEnemyToPlayer,
+        .muteSpectators = TFAR::config.get<bool>(Setting::muteSpectators),
+        .spectatorNotHearEnemies = TFAR::config.get<bool>(Setting::spectatorNotHearEnemies),
+        .spectatorCanHearFriendlies = TFAR::config.get<bool>(Setting::spectatorCanHearFriendlies),
+        .voiceVolume = clientData->voiceVolume,
+    };
+    auto hearing = evaluateHearing(hearingInputs);
+
+    if (hearing.reason != MuteReason::None) {
+        if (hearing.nullBuffer)
             sampleBuffer.setToNull();
-            return;
-        }
+        if (hearing.reason == MuteReason::NoPlugin) {
+            if (std::chrono::system_clock::now() - last_no_info > MILLIS_TO_EXPIRE) {
+                std::string nickname = clientData->getNickname();
+                if (!hasPluginEnabled)
+                    log_string(std::string("No plugin enabled for ") + std::to_string(clientID.baseType()) + " " + nickname, LogLevel_DEBUG);
+                last_no_info = std::chrono::system_clock::now();
+            }
+            LOG3DMUTE("TFAR nosim NoPlugEn");
+        } else if (hearing.reason == MuteReason::SeriousSpectator) {
+            std::string message = "TFAR Mute L470";
+            message += " isHearableInSpectator=" + std::to_string(hearing.isHearableInSpectator);
+            message += " alive=" + std::to_string(alive);
+            message += " cdalive=" + std::to_string(hearingInputs.senderAlive);
 
-
-        if (isSeriousModeEnabled(serverConnectionHandlerID, clientID)) {
-            if (alive && TFAR::getInstance().getCurrentlyInGame() && hasPluginEnabled)
-                sampleBuffer.setToNull(); // alive player hears only alive players in serious mode
+            LOG3DMUTE(message);
         }
-        if (std::chrono::system_clock::now() - last_no_info > MILLIS_TO_EXPIRE) {
-            std::string nickname = clientData->getNickname();
-            if (!hasPluginEnabled)
-                log_string(std::string("No plugin enabled for ") + std::to_string(clientID.baseType()) + " " + nickname, LogLevel_DEBUG);
-            last_no_info = std::chrono::system_clock::now();
-        }
-        LOG3DMUTE("TFAR nosim NoPlugEn");
         return;
     }
     const bool canSpeak = clientDataDir->myClientData->canSpeak;
-    //If we are dead we can't hear anyone in seriousMode. And if we are alive we can't hear the dead.
 
-    const bool isSpectator = clientData->isSpectating;
-
-    // If I am dead and the speaker spectating, ignore if other spectators should be muted
-    if ((TFAR::config.get<bool>(Setting::muteSpectators)) && clientDataDir->myClientData->isSpectating && isSpectator) {
-        sampleBuffer.setToNull();
-        return;
-    }
-
-    //NonPure normalPlayer->Spectator
-    const bool isNotHearableInNonPureSpectator = clientDataDir->myClientData->isSpectating && ((clientData->isEnemyToPlayer && TFAR::config.get<bool>(Setting::spectatorNotHearEnemies)) || (!clientData->isEnemyToPlayer && !TFAR::config.get<bool>(Setting::spectatorCanHearFriendlies)));
-    //Other player is also a spectator. So we always hear him without 3D positioning
-    const bool isHearableInPureSpectator = clientDataDir->myClientData->isSpectating && clientData->isSpectating;
-    const bool isHearableInSpectator = isHearableInPureSpectator || !isNotHearableInNonPureSpectator;
-
-    if (!isHearableInSpectator && isSeriousModeEnabled(serverConnectionHandlerID, clientID) && (!alive || !clientData->isAlive())) {
-        sampleBuffer.setToNull();
-        std::string message = "TFAR Mute L470";
-        message += " isHearableInSpectator=" + std::to_string(isHearableInSpectator);
-        message += " alive=" + std::to_string(alive);
-        message += " cdalive=" + std::to_string(clientData->isAlive());
-
-        LOG3DMUTE(message);
-        return;
-    }
     auto myData = clientDataDir->myClientData;
     auto myPosition = myData->getClientPosition();
 
@@ -536,27 +760,29 @@ void processVoiceData(TSServerID serverConnectionHandlerID, TSClientID clientID,
     const auto myVehicleDescriptor = myData->getVehicleDescriptor();
     const auto hisVehicleDesriptor = clientData->getVehicleDescriptor();
 
-    const auto vehicleVolumeLoss = std::clamp(myVehicleDescriptor.vehicleIsolation + hisVehicleDesriptor.vehicleIsolation, 0.0f, 0.99f);
+    const auto vehicleVolumeLoss = std::clamp(myVehicleDescriptor.vehicleIsolation + hisVehicleDesriptor.vehicleIsolation, 0.0f, VEHICLE_ISOLATION_MAX);
     const bool isInSameVehicle = myVehicleDescriptor.vehicleName == hisVehicleDesriptor.vehicleName && myVehicleDescriptor.vehicleName != "no";
     const auto distanceFromClient = myPosition.distanceTo(clientData->getClientPosition()) + 2 * clientData->objectInterception; //2m more dist for each obstacle
 
+    //Positions are time-interpolated, so the distance can only be sampled this late - re-evaluate for the direct speech branch
+    hearingInputs.distanceFromClient = distanceFromClient;
+    hearingInputs.hasDistance = true;
+    hearing = evaluateHearing(hearingInputs);
+
     //#### DIRECT SPEECH
-    if (myId != clientID &&
-        !isSpectator && !isNotHearableInNonPureSpectator && //We don't hear spectators and enemy units(if enabled in config)....
-        distanceFromClient <= (clientData->voiceVolume + 15)
-        ) {
+    if (hearing.directSpeech) {
         //Direct Speech
         ProfileScopeN("direct speech");
 
         if (shouldPlayerHear) {
-            if (vehicleVolumeLoss < 0.01 || isInSameVehicle) {
+            if (vehicleVolumeLoss < VEHICLE_ISOLATION_EPSILON || isInSameVehicle) {
 
                 //auto atten = helpers::volumeAttenuation(distanceFromClient, shouldPlayerHear, clientData->voiceVolume);
                 //if (atten < 0.15)
                 //    LOG3DMUTE("TFAR SemiMute atten s1 <0.15");
                 //helpers::applyGain(samples, sampleCount, channels, atten);
                 if (!isInSameVehicle && clientData->objectInterception > 0) {
-                    auto filter = clientData->effects.getFilterObjectInterception(clientData->objectInterception);
+                    auto filter = clientData->effects->getFilterObjectInterception(clientData->objectInterception);
                     if (clientData->OISampleBuffer.getSampleCount() != 0) {
                         helpers::processFilterStereo(clientData->OISampleBuffer, 1.0f, filter, false); //pre-seed the filter with last sample
                     }
@@ -566,11 +792,11 @@ void processVoiceData(TSServerID serverConnectionHandlerID, TSClientID clientID,
                     sampleBuffer.copy(clientData->OISampleBuffer);
                 }
             } else {
-                helpers::processFilterStereo(sampleBuffer, helpers::volumeAttenuation(distanceFromClient, shouldPlayerHear, clientData->voiceVolume, 1.0f - vehicleVolumeLoss) * pow(1.0f - vehicleVolumeLoss, 1.2f), clientData->effects.getFilterVehicle("local_vehicle", vehicleVolumeLoss));
+                helpers::processFilterStereo(sampleBuffer, helpers::volumeAttenuation(distanceFromClient, shouldPlayerHear, clientData->voiceVolume, 1.0f - vehicleVolumeLoss) * pow(1.0f - vehicleVolumeLoss, VEHICLE_LOSS_EXPONENT), clientData->effects->getFilterVehicle("local_vehicle", vehicleVolumeLoss));
             }
         } else {
             LOG3DMUTE("TFAR SemiMute shouldn't hear");
-            helpers::processFilterStereo(sampleBuffer, helpers::volumeAttenuation(distanceFromClient, shouldPlayerHear, clientData->voiceVolume) * CANT_SPEAK_GAIN, clientData->effects.getFilterCantSpeak("local_cantspeak"));
+            helpers::processFilterStereo(sampleBuffer, helpers::volumeAttenuation(distanceFromClient, shouldPlayerHear, clientData->voiceVolume) * CANT_SPEAK_GAIN, clientData->effects->getFilterCantSpeak("local_cantspeak"));
         }
 
 
@@ -578,24 +804,24 @@ void processVoiceData(TSServerID serverConnectionHandlerID, TSClientID clientID,
         const auto relativePosition = myPosition.directionTo(clientData->getClientPosition());
         const auto myViewDirection = myData->getViewDirection();
         //Time differential based on direction
-        clientData->effects.getClunk("voice_clunk")->process(sampleBuffer, relativePosition, myViewDirection);//interaural time difference
+        clientData->effects->getClunk("voice_clunk")->process(sampleBuffer, relativePosition, myViewDirection);//interaural time difference
         //Volume differential based on direction
         helpers::applyILD(sampleBuffer, myPosition, myViewDirection, clientData->getClientPosition(), clientData->getViewDirection(), shouldPlayerHear, clientData->voiceVolume);
 
         //helpers::applyILD(samples, sampleCount, channels, relativePosition, myViewDirection);//interaural level difference
 
-        processCompressor(&clientData->effects.compressor, sampleBuffer);
+        processCompressor(&clientData->effects->compressor, sampleBuffer);
 
 
 
 
-    } else if (!isHearableInPureSpectator) { //.... unless we are both spectating
+    } else if (hearing.outOfRange) { //.... unless we are both spectating
 
         std::string message = "TFAR Mute L534";
         message += " isSpectator=" + std::to_string(isSpectator);
-        message += " isNotHearableInNonPureSpectator=" + std::to_string(isNotHearableInNonPureSpectator);
+        message += " isNotHearableInNonPureSpectator=" + std::to_string(hearing.isNotHearableInNonPureSpectator);
         message += " distanceFromClient_=" + std::to_string(distanceFromClient);
-        message += " <= voiceVolume=" + std::to_string(clientData->voiceVolume + 15);
+        message += " <= voiceVolume=" + std::to_string(clientData->voiceVolume + DIRECT_SPEECH_DISTANCE_MARGIN);
 
         LOG3DMUTE(message);
         memset(samples, 0, channels * sampleCount * sizeof(short));
@@ -604,7 +830,7 @@ void processVoiceData(TSServerID serverConnectionHandlerID, TSClientID clientID,
     //#### RADIOS AND SPEAKERS
 
     // process radio here
-    processCompressor(&clientData->effects.compressor, originalBuffer);
+    processCompressor(&clientData->effects->compressor, originalBuffer);
 
     std::vector<LISTED_INFO> listed_info = isSpectator ? std::vector<LISTED_INFO>{} : clientData->isOverRadio(myData, false, false);
     const auto radioDistance = myData->effectiveDistanceTo(clientData);
@@ -615,114 +841,19 @@ void processVoiceData(TSServerID serverConnectionHandlerID, TSClientID clientID,
         auto radio_buffer = originalBuffer.copy();
         auto volumeLevel = helpers::volumeMultiplifier(static_cast<float>(info.volume));
         if (volumeLevel < 0.2) {
-            LOG3DMUTE("VOL Low b=" + std::to_string(info.volume) + " mp =" + std::to_string(volumeLevel) + " efmp =" + std::to_string(volumeLevel* 0.35f));
+            LOG3DMUTE("VOL Low b=" + std::to_string(info.volume) + " mp =" + std::to_string(volumeLevel) + " efmp =" + std::to_string(volumeLevel* RADIO_EFFECT_GAIN));
         }
 
         std::stringstream processLog;
 
-        if (info.on < receivingRadioType::LISTED_ON_NONE) {//don't do for onGround or Intercom
-
-            //Volume modifier for lowered headset - Placed here because this part of code only applies to actual non-speaker Radios
-            if (TFAR::config.get<bool>(Setting::headsetLowered)) {
-                LOG3DMUTE("TFAR RSilent HeadLow");
-                volumeLevel *= 0.1f;
-            }
-
-
-            switch (PTTDelayArguments::stringToSubtype(clientData->getCurrentTransmittingSubtype())) {
-                case PTTDelayArguments::subtypes::digital: {
-                    processLog << "digital ";
-                    if (info.over == sendingRadioType::LISTEN_TO_SW) {
-                        processLog << "sw rd=" << radioDistance << " rn="<< clientData->range;
-                        const auto errorLevel = std::min(info.antennaConnection.getLoss(), effectErrorFromDistance(info.over, radioDistance, clientData));
-                        
-                        processLog << " rl=" << errorLevel;
-                        clientData->effects.getSwRadioEffect(info.radio_id)->setErrorLeveL(errorLevel);
-
-                        processRadioEffect(radio_buffer, volumeLevel * 0.35f, clientData->effects.getSwRadioEffect(info.radio_id), info.stereoMode);
-                    } else {
-                        processLog << "uw ";
-                        const auto underwaterDist = myPosition.distanceUnderwater(clientData->getClientPosition());
-                        const auto normalDist = myPosition.distanceTo(clientData->getClientPosition());
-                        clientData->effects.getUnderwaterRadioEffect(info.radio_id)->setErrorLeveL(
-                            std::min((underwaterDist * (clientData->range / helpers::distanceForDiverRadio()) + (normalDist - underwaterDist)) / clientData->range
-                            , info.antennaConnection.getLoss())
-                        );
-                        processRadioEffect(radio_buffer, volumeLevel * 0.35f, clientData->effects.getUnderwaterRadioEffect(info.radio_id), info.stereoMode);
-                    }
-                }
-                                                           break;
-                case PTTDelayArguments::subtypes::airborne:
-                    clientData->effects.getAirborneRadioEffect(info.radio_id)->setErrorLeveL(std::min(info.antennaConnection.getLoss(), effectErrorFromDistance(info.over, radioDistance, clientData)));
-                    processRadioEffect(radio_buffer, volumeLevel * 0.35f, clientData->effects.getAirborneRadioEffect(info.radio_id), info.stereoMode);
-                    break;
-                case PTTDelayArguments::subtypes::digital_lr:
-                    processLog << "lr rd=" << radioDistance << " rn=" << clientData->range;
-                    clientData->effects.getLrRadioEffect(info.radio_id)->setErrorLeveL(std::min(info.antennaConnection.getLoss(), effectErrorFromDistance(info.over, radioDistance, clientData)));
-                    processRadioEffect(radio_buffer, volumeLevel * 0.35f, clientData->effects.getLrRadioEffect(info.radio_id), info.stereoMode);
-                    break;
-                case  PTTDelayArguments::subtypes::phone:
-                    helpers::processFilterStereo(radio_buffer, volumeLevel * 10.0f, clientData->effects.getSpeakerPhone(info.radio_id));
-                    break;
-                default:
-                    LOG3DMUTE("TFAR RMute unkwn subtype");
-                    radio_buffer.setToNull();
-                    break;
-            }
+        if (isRadioSender(info.on)) {//don't do for onGround or Intercom
+            processRadioTransmission(radio_buffer, volumeLevel, info, clientData, myPosition, radioDistance, processLog);
         }
 
         if (info.on == receivingRadioType::LISTED_ON_GROUND) {
-
-            const auto distanceFromRadio = myPosition.distanceTo(info.pos);
-
-
-            bool sameVehicleAsMe = myVehicleDescriptor.vehicleName == info.vehicle.vehicleName;
-
-            //If we are inside the vehicle, we hear it over the internal speakers, 0 isolation.
-            const auto radioVehicleVolumeLoss =
-                sameVehicleAsMe ? 0
-                    : std::clamp(myVehicleDescriptor.vehicleIsolation + info.vehicle.vehicleIsolation, 0.0f, 0.99f);
-
-            helpers::processFilterStereo(radio_buffer, SPEAKER_GAIN, clientData->effects.getSpeakerFilter(info.radio_id));
-            //Special handling for Radios that are louder than normal max. == statically placed radios
-            const auto speakerDistance = (info.volume < 20) ? (info.volume / 10.f) * TFAR::getInstance().m_gameData.speakerDistance : info.volume*1.9f;
-            if (radioVehicleVolumeLoss < 0.01f || isInSameVehicle) {
-                radio_buffer.applyGain(helpers::volumeAttenuation(distanceFromRadio, shouldPlayerHear, speakerDistance));
-            } else {
-                helpers::processFilterStereo(radio_buffer, helpers::volumeAttenuation(distanceFromRadio, shouldPlayerHear, speakerDistance, 1.0f - radioVehicleVolumeLoss) * pow(1.0f - radioVehicleVolumeLoss, 1.2f), clientData->effects.getFilterVehicle(info.radio_id, radioVehicleVolumeLoss));
-            }
-            if (info.waveZ < UNDERWATER_LEVEL) {
-                helpers::processFilterStereo(radio_buffer, CANT_SPEAK_GAIN, clientData->effects.getFilterCantSpeak(info.radio_id));
-            }
-
-
-            //Also need distance loss on speakers
-            const auto errorLevel = std::min(info.antennaConnection.getLoss(), effectErrorFromDistance(info.over, radioDistance, clientData));
-            clientData->effects.getSwRadioEffect(info.radio_id)->setErrorLeveL(errorLevel);
-            processRadioEffect(radio_buffer, volumeLevel * 0.35f, clientData->effects.getSwRadioEffect(info.radio_id), info.stereoMode);
-
-            const auto relativePosition = myPosition.directionTo(info.pos);
-            const auto myViewDirection = myData->getViewDirection();
-
-            clientData->effects.getClunk(info.radio_id)->process(radio_buffer, relativePosition, myViewDirection);//interaural time difference
-            helpers::applyILD(radio_buffer, relativePosition, myViewDirection);//interaural level difference
-
+            processGroundSpeaker(radio_buffer, volumeLevel, info, myData, clientData, myPosition, myVehicleDescriptor, isInSameVehicle, radioDistance, shouldPlayerHear);
         } else if (info.on == receivingRadioType::LISTED_ON_INTERCOM) {
-            clientData->effects.getLrRadioEffect("intercom")->setErrorLeveL(0.f);
-            auto intercomVolume = TFAR::config.get<float>(Setting::intercomVolume);
-            if (TFAR::config.get<bool>(Setting::headsetLowered)) {
-                intercomVolume *= 0.1f;
-            }
-
-            //Duck intercom if you have incoming transmission on LR
-            if (
-                std::find_if(listed_info.begin(), listed_info.end(), [](const LISTED_INFO& it) {
-                    return it.on == receivingRadioType::LISTED_ON_LR && it.volume > 2;
-                    }) != listed_info.end()
-                )
-                intercomVolume *= 1.f - TFAR::config.get<float>(Setting::intercomDucking);
-
-            processRadioEffect(radio_buffer, intercomVolume, clientData->effects.getLrRadioEffect("intercom"), stereoMode::stereo);
+            processIntercom(radio_buffer, clientData, listed_info);
         }
 
         radio_buffer.mixIntoAdditive(sampleBuffer);//Mix current Radio into samples
@@ -753,11 +884,11 @@ void ts3plugin_onEditPostProcessVoiceDataEvent(uint64 serverConnectionHandlerID,
     //auto clientData = clientDataDir->getClientData(clientID);
     //
     ////auto errorLevel = info.antennaConnection.isNull() ? effectErrorFromDistance(info.over, radioDistance, clientData) : info.antennaConnection.getLoss();
-    //clientData->effects.getSwRadioEffect("local_radio")->setErrorLeveL(0.2f);
+    //clientData->effects->getSwRadioEffect("local_radio")->setErrorLeveL(0.2f);
     //
-    //processRadioEffect(samples, channels, sampleCount, 0.540100 * 0.35f, clientData->effects.getSwRadioEffect("local_radio"), stereoMode::stereo);
+    //processRadioEffect(samples, channels, sampleCount, 0.540100 * 0.35f, clientData->effects->getSwRadioEffect("local_radio"), stereoMode::stereo);
     //
-    //processCompressor(&clientData->effects.compressor, samples, channels, sampleCount);
+    //processCompressor(&clientData->effects->compressor, samples, channels, sampleCount);
 
 
     if (!TFAR::getInstance().getCurrentlyInGame())

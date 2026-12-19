@@ -4,6 +4,7 @@
 #include "settings.hpp"
 #include "SignalSlot.hpp"
 #include "serverData.hpp"
+#include "clientData.hpp" //SPEAKER_DATA::getPos needs the full type
 #include "DebugUI.h"
 
 class PlaybackHandler;

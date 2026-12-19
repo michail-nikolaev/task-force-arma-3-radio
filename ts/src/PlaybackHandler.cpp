@@ -5,6 +5,7 @@
 #include <dspfilters/Filter.h>
 #include <dspfilters/Butterworth.h>
 #include "clientData.hpp"
+#include "clientDataEffects.hpp"
 #include "task_force_radio.hpp"
 #include "Teamspeak.hpp"
 #include "Logger.hpp"
@@ -187,8 +188,8 @@ void PlaybackHandler::playWavFile(TSServerID serverConnectionHandlerID, SoundFil
         //In vehicle filter
         processors.emplace_back([id, distanceFromRadio, speakerDistance, vehicleVolumeLoss, myClientDataWeak = std::weak_ptr<clientData>(myClientData)](SampleBuffer& samples) {
         if (auto myClientData = myClientDataWeak.lock()) {
-            helpers::processFilterStereo<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>>(samples, helpers::volumeAttenuation(distanceFromRadio, true, round(speakerDistance), 1.0f - vehicleVolumeLoss) * pow(1.0f - vehicleVolumeLoss, 1.2f), myClientData->effects.getFilterVehicle(id + "vehicle", vehicleVolumeLoss));
-            myClientData->effects.removeFilterVehicle(id + "vehicle");
+            helpers::processFilterStereo<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<2>, MAX_CHANNELS>>(samples, helpers::volumeAttenuation(distanceFromRadio, true, round(speakerDistance), 1.0f - vehicleVolumeLoss) * pow(1.0f - vehicleVolumeLoss, 1.2f), myClientData->effects->getFilterVehicle(id + "vehicle", vehicleVolumeLoss));
+            myClientData->effects->removeFilterVehicle(id + "vehicle", vehicleVolumeLoss);
 
         }
     });
@@ -198,8 +199,8 @@ void PlaybackHandler::playWavFile(TSServerID serverConnectionHandlerID, SoundFil
         processors.emplace_back([id, distanceFromRadio, speakerDistance, myClientDataWeak = std::weak_ptr<clientData>(myClientData)](SampleBuffer& samples) {
             samples.applyGain(helpers::volumeAttenuation(distanceFromRadio, true, round(speakerDistance)));
             if (auto myClientData = myClientDataWeak.lock()) {
-                helpers::processFilterStereo<Dsp::SimpleFilter<Dsp::Butterworth::BandPass<1>, MAX_CHANNELS>>(samples, SPEAKER_GAIN, myClientData->effects.getSpeakerFilter(id));
-                myClientData->effects.removeSpeakerFilter(id);
+                helpers::processFilterStereo<Dsp::SimpleFilter<Dsp::Butterworth::BandPass<1>, MAX_CHANNELS>>(samples, SPEAKER_GAIN, myClientData->effects->getSpeakerFilter(id));
+                myClientData->effects->removeSpeakerFilter(id);
             }
         });
 
@@ -207,8 +208,8 @@ void PlaybackHandler::playWavFile(TSServerID serverConnectionHandlerID, SoundFil
             //Underwater Speaker effect
             processors.emplace_back([id, myClientDataWeak = std::weak_ptr<clientData>(myClientData)](SampleBuffer& samples) {
                 if (auto myClientData = myClientDataWeak.lock()) {
-                    helpers::processFilterStereo<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<4>, MAX_CHANNELS>>(samples, CANT_SPEAK_GAIN * 50, myClientData->effects.getFilterCantSpeak(id));
-                    myClientData->effects.removeFilterCantSpeak(id);
+                    helpers::processFilterStereo<Dsp::SimpleFilter<Dsp::Butterworth::LowPass<4>, MAX_CHANNELS>>(samples, CANT_SPEAK_GAIN * 50, myClientData->effects->getFilterCantSpeak(id));
+                    myClientData->effects->removeFilterCantSpeak(id);
                 }
             });
         }
@@ -219,22 +220,22 @@ void PlaybackHandler::playWavFile(TSServerID serverConnectionHandlerID, SoundFil
                 processors.emplace_back([position, myClientDataWeak = std::weak_ptr<clientData>(myClientData), id](SampleBuffer& samples) {
                     auto myClientData = myClientDataWeak.lock();
                     if (!myClientData) return;
-                    auto pClunk = myClientData->effects.getClunk(id);
+                    auto pClunk = myClientData->effects->getClunk(id);
                     auto relativePos = myClientData->getClientPosition().directionTo(position);
                     auto viewDirection = myClientData->getViewDirection().toAngle();
                     helpers::applyILD(samples, relativePos, viewDirection); //interaural level difference
-                    myClientData->effects.removeClunk(id);
+                    myClientData->effects->removeClunk(id);
                 });
             else
                 processors.emplace_back([position, myClientDataWeak = std::weak_ptr<clientData>(myClientData), id](SampleBuffer& samples) {
                     auto myClientData = myClientDataWeak.lock();
                     if (!myClientData) return;
-                    auto pClunk = myClientData->effects.getClunk(id);
+                    auto pClunk = myClientData->effects->getClunk(id);
                     auto relativePos = myClientData->getClientPosition().directionTo(position);
                     auto viewDirection = myClientData->getViewDirection().toAngle();
                     pClunk->process(samples, relativePos, viewDirection); //interaural time difference
                     helpers::applyILD(samples, relativePos, viewDirection); //interaural level difference
-                    myClientData->effects.removeClunk(id);
+                    myClientData->effects->removeClunk(id);
                 });
 
     } else {

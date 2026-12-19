@@ -3,20 +3,7 @@
 #include <memory>
 
 
-#include "version.h" //isCI
-#ifdef isCI
-#define ENABLE_API_PROFILER 0     // Disabled for release builds
-#define ENABLE_PLUGIN_LOGS 1
-#else
-//#define ENABLE_API_PROFILER 1     // Comment this line to disable the profiler
-
-#ifdef _DEBUG
-#define ENABLE_TRACY_PROFILER 0 //Can't use __LINE__ in /ZI build
-#else
-#define ENABLE_TRACY_PROFILER 1
-#endif
-
-#endif
+#include "profilers.hpp" //Sole #ifndef-guarded config block (ENABLE_API_PROFILER/ENABLE_PLUGIN_LOGS/ENABLE_TRACY_PROFILER); #pragma once on both headers makes either include order safe
 
 
 

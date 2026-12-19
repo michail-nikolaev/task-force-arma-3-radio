@@ -9,7 +9,6 @@ using namespace dataType;
 class Antenna {
 public:
     Antenna(NetID _id, Position3D _pos, float _range) : id(_id), pos(std::move(_pos)), range(_range), rangeSquared(_range*_range) {}
-    Antenna(Antenna&& other) noexcept : id(other.id), pos(std::move(other.pos)), range(other.range), rangeSquared(other.rangeSquared) { }
 
     float distanceTo(const Position3D& other) const { return pos.distanceTo(other); }
     float lossTo(const Position3D& other) const {
@@ -34,14 +33,6 @@ public:
         return lossTo(to) + lossFrom(from, maxDistanceToAnt);
     }
     //Operators
-    Antenna& operator=(Antenna&& ant) noexcept {
-        id = ant.id;
-        pos = std::move(ant.pos);
-        range = ant.range;
-        rangeSquared = ant.rangeSquared;
-        satUplink = ant.satUplink;
-        return *this;
-    }
     bool operator==(const NetID& antID) const {
         return id == antID;
     }
