@@ -28,15 +28,54 @@ struct vehicleDescriptor {
 };
 
 namespace text {
-    // Contract: N delimiters yield N+1 tokens; a trailing delimiter yields a final empty
-    // token; empty input yields one empty token. The views point into s: s must outlive
-    // the result.
+    // Append target for split tokens: anything that accepts a string_view (vector, small_vector, ...)
+    template <typename T>
+    concept TokenSink = requires(T& sink, std::string_view token) {
+        sink.emplace_back(token);
+    };
+
+    //N delimiters yield N+1 tokens; a trailing delimiter yields a final empty
+    //token; empty input yields one empty token. The views point into s: s must outlive
+    //the result.
     [[nodiscard]] std::vector<std::string_view> split(std::string_view s, char delim);
-    // Appends to out without clearing it first; same token contract as above.
-    void split(std::string_view s, char delim, std::vector<std::string_view>& out);
+    // Appends to out without clearing it first; same token rules as above.
+    template <TokenSink Sink>
+    void split(std::string_view s, char delim, Sink& out) {
+        std::string_view::size_type lastPos = 0;
+        const auto length = s.length();
+
+        while (lastPos <= length) {
+            auto pos = s.find_first_of(delim, lastPos);
+            if (pos == std::string_view::npos) {
+                pos = length;
+            }
+
+            out.emplace_back(s.data() + lastPos, pos - lastPos);
+
+            lastPos = pos + 1;
+        }
+    }
     // Appends at most maxTokens (must be >= 1) tokens; whatever follows the maxTokens-th
     // token is dropped.
-    void split(std::string_view s, char delim, std::vector<std::string_view>& out, std::size_t maxTokens);
+    template <TokenSink Sink>
+    void split(std::string_view s, char delim, Sink& out, std::size_t maxTokens) {
+        if (maxTokens == 0) return;
+
+        std::string_view::size_type lastPos = 0;
+        const auto length = s.length();
+
+        while (lastPos <= length) {
+            auto pos = s.find_first_of(delim, lastPos);
+            if (pos == std::string_view::npos) {
+                pos = length;
+            }
+
+            out.emplace_back(s.data() + lastPos, pos - lastPos);
+            if (--maxTokens == 0) return;
+
+            lastPos = pos + 1;
+        }
+    }
 
     [[nodiscard]] float parseArmaNumber(std::string_view armaNumber);
     [[nodiscard]] int parseArmaNumberToInt(std::string_view armaNumber);

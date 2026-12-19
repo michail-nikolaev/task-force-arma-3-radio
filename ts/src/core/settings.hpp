@@ -1,6 +1,7 @@
 #pragma once
 #include <string>
 #include <array>
+#include <type_traits>
 #include "core/common.hpp"
 #include "profiling/locks.hpp"
 #include "containers/SignalSlot.hpp"
@@ -136,6 +137,10 @@ private:
     };
 };
 
+//Types a setting can actually hold; get/set reject anything else at compile time
+template <typename T>
+concept SettingValue = std::same_as<T, bool> || std::same_as<T, float> || std::same_as<T, std::string>;
+
 class settings {
 public:
     settings() = default;
@@ -144,7 +149,8 @@ public:
     static bool isValidKey(Setting key) {
         return key < Setting::Setting_MAX;
     }
-    template<typename TYPE>
+    template <typename TYPE>
+        requires std::same_as<TYPE, bool> || std::same_as<TYPE, float>
     void set(Setting key, const TYPE& value) {
         LockGuard_exclusive lock(m_lock);
         values[key] = value;
@@ -153,7 +159,6 @@ public:
         configValueSet(key);
     }
 
-    template<>
     void set(Setting key, const std::string& value) {
         LockGuard_exclusive lock(m_lock);
         values[key].setString(value);
@@ -170,10 +175,10 @@ public:
         configValueSet(key);
     }
 
-    template<typename TYPE>
+    template <SettingValue TYPE>
     TYPE get(Setting key) {
         //Using an invalid key on get will crash. But get is only used with compile-time known keys for now anyway.
-        if (std::is_same<TYPE, std::string>::value) {//Only lock for types that are big enough to need mutex
+        if constexpr (std::is_same_v<TYPE, std::string>) {//Only lock for types that are big enough to need mutex
             LockGuard_exclusive lock(m_lock);
             return values[key];
         }

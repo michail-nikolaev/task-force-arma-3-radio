@@ -3,41 +3,6 @@
 #include <charconv>
 #include <cmath>
 
-void text::split(std::string_view s, char delim, std::vector<std::string_view>& out) {
-    std::string_view::size_type lastPos = 0;
-    const auto length = s.length();
-
-    while (lastPos <= length) {
-        auto pos = s.find_first_of(delim, lastPos);
-        if (pos == std::string_view::npos) {
-            pos = length;
-        }
-
-        out.emplace_back(s.data() + lastPos, pos - lastPos);
-
-        lastPos = pos + 1;
-    }
-}
-
-void text::split(std::string_view s, char delim, std::vector<std::string_view>& out, std::size_t maxTokens) {
-    if (maxTokens == 0) return;
-
-    std::string_view::size_type lastPos = 0;
-    const auto length = s.length();
-
-    while (lastPos <= length) {
-        auto pos = s.find_first_of(delim, lastPos);
-        if (pos == std::string_view::npos) {
-            pos = length;
-        }
-
-        out.emplace_back(s.data() + lastPos, pos - lastPos);
-        if (--maxTokens == 0) return;
-
-        lastPos = pos + 1;
-    }
-}
-
 [[nodiscard]] std::vector<std::string_view> text::split(std::string_view s, char delim) {
     std::vector<std::string_view> elems;
     split(s, delim, elems);

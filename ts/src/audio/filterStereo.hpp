@@ -7,7 +7,13 @@
 #include <cstddef>
 #include <vector>
 
-template<class T>
+//A dspfilters-style stereo processor: process<float>(sampleCount, per-channel float buffers)
+template <typename T>
+concept StereoFilter = requires(T& filter, int sampleCount, std::array<std::vector<float>, MAX_CHANNELS> samples) {
+    filter.template process<float>(sampleCount, samples);
+};
+
+template <StereoFilter T>
 void processFilterStereo(SampleBuffer& samples, float gain, T* filter, bool copyBack = true) {
     static thread_local size_t allocatedFloatsSample = 0;
     static thread_local std::array<std::vector<float>, MAX_CHANNELS> floatsSample;
