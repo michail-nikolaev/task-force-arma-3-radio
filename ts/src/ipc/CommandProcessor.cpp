@@ -81,14 +81,17 @@ std::string CommandProcessor::processCommand(const std::string& command) {
     const auto gameCommand = toGameCommand(tokens[0], tokens.size());
     if (gameCommand == gameCommand::unknown) return "UNKNOWN COMMAND";
 
-
     switch (gameCommand) {
-        case gameCommand::TS_INFO: return ts_info(tokens[1]);
+        case gameCommand::TS_INFO:
+            if (tokens.size() < 2) return "UNKNOWN COMMAND";
+            return ts_info(tokens[1]);
         case gameCommand::POS:
             //POS nickname [x,y,z] [viewdirUnitvector(x,y,z)] canSpeak canUseSWRadio canUseLRRadio canUseDDRadio vehicleID terrainInterception voiceVolume objectInterception
+            if (tokens.size() < 2) return "UNKNOWN COMMAND";
             queueCommand(command);//do processing async
             [[fallthrough]];
         case gameCommand::IS_SPEAKING: {
+            if (tokens.size() < 2) return "UNKNOWN COMMAND";
             const auto nickname = convertNickname(tokens[1]);
             const auto clientDataDir = TFAR::getServerDataDirectory()->getClientDataDirectory(Teamspeak::getCurrentServerConnection());
             if (!clientDataDir) return "00";
@@ -233,6 +236,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
     text::split(command, '\t', tokens); //may not be used in nickname
     const auto gameCommand = toGameCommand(tokens[0], tokens.size());
     if (gameCommand == gameCommand::unknown) return;
+
     TSServerID currentServerConnectionHandlerID = Teamspeak::getCurrentServerConnection();
     auto clientDataDir = TFAR::getServerDataDirectory()->getClientDataDirectory(currentServerConnectionHandlerID);
     if (!clientDataDir) return;
@@ -245,6 +249,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
                                 //_alive, speakVolume, _nickname, 
                                 //waves, TF_terrain_interception_coefficient, _globalVolume,
                                 //_receivingDistanceMultiplicator, TF_speakerDistance
+            if (tokens.size() < 11) return; //setFreqInfos reads up to tokens[10]
 
             TFAR::getInstance().m_gameData.setFreqInfos(tokens);
 
@@ -262,6 +267,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
         } return;
         case gameCommand::POS: {
             //POS nickname [x,y,z] [viewdirUnitvector(x,y,z)] canSpeak canUseSWRadio canUseLRRadio canUseDDRadio vehicleID terrainInterception voiceVolume objectInterception
+            if (tokens.size() < 14) return; //the packet below reads tokens[13]
             unitPositionPacket packet{
                 convertNickname(tokens[1]),                 //nickname
                 Position3D(tokens[2]),                      //position
@@ -281,9 +287,11 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
             processUnitPosition(currentServerConnectionHandlerID, packet);
         } return;
         case gameCommand::KILLED:
+            if (tokens.size() < 2) return;
             processUnitKilled(convertNickname(tokens[1]), currentServerConnectionHandlerID);
             return;
         case gameCommand::TRACK:
+            if (tokens.size() < 4) return; //trackPiwik reads up to tokens[3]
             TFAR::trackPiwik(tokens);
             return;
         case gameCommand::DFRAME:
@@ -294,6 +302,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
             return;
         case gameCommand::TANGENT: {//async
                                     //TANGENT, PRESSED/RELEASED, _freq+Radiocode, Range inclusive transmittingdist Multiplicator, Subtype, classname
+            if (tokens.size() < 5) return; //the optional classname token is size-checked below
             auto myClientData = clientDataDir->myClientData;
             if (!myClientData) return; //safety first
 
@@ -377,6 +386,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
             }
         } return;
         case gameCommand::RELEASE_ALL_TANGENTS: {
+            if (tokens.size() < 2) return;
             const auto commandToSend = "RELEASE_ALL_TANGENTS\t" + convertNickname(tokens[1]);
 
             //Need to release tangent in case it's currently pressed else player will hotmic
@@ -388,6 +398,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
             std::thread([args]() {process_tangent_off(args); }).detach();
         } return;
         case gameCommand::SETCFG: {//async
+            if (tokens.size() < 3) return; //the optional type token is size-checked below
             const auto key = tokens[1];
             const auto value = tokens[2];
             const Setting keyEnum(key);
@@ -418,6 +429,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
             //TFAR::getInstance().onGameDisconnected();
             return;
         case gameCommand::AddRadioTower: {
+            if (tokens.size() < 2) return;
             auto data = text::split(tokens[1], 0xA);
             for (auto& element : data) {
                 auto antennaData = text::split(element, ';');
@@ -432,6 +444,7 @@ void CommandProcessor::processAsynchronousCommand(const std::string& command) co
         }
 
         case gameCommand::DeleteRadioTower: {
+            if (tokens.size() < 2) return;
             auto data = text::split(tokens[1], 0xA);
             for (auto& element : data) {
                 TFAR::getAntennaManager()->removeAntenna(element);
